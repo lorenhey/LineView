@@ -1,126 +1,74 @@
 # LineView
 
 [![Deploy LineView to GitHub Pages](https://github.com/lorenhey/LineView/actions/workflows/deploy.yml/badge.svg)](https://github.com/lorenhey/LineView/actions/workflows/deploy.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-06b6d4?style=flat&logo=google-chrome&logoColor=white)](https://lorenhey.github.io/LineView/)
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-3776ab?logo=python&logoColor=white)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/Version-v2.0.0-10b981)](https://github.com/lorenhey/LineView/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: CC0-1.0](https://img.shields.io/badge/License-CC0_1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
 
-**LineView** is a lightweight, scientifically rigorous viewer and metrological workbench for astronomical spectra. It answers the fundamental observational question: *“What line am I looking at, what is its physical flux and Doppler velocity, and how does it fit theoretical kinematics?”*
+**LineView** is a lightweight scientific viewer for astronomical spectra (radio astronomy first, general across frequency, wavelength, and radial velocity). Open a spectrum, inspect its spectral axis, units, Doppler convention, and reference frame, overlay known laboratory transitions, measure a region of interest, and export the results.
 
-Access the interactive zero-backend client-side web application directly at:  
-👉 **[https://lorenhey.github.io/LineView/](https://lorenhey.github.io/LineView/)**
+Web interface (GitHub Pages): [https://lorenhey.github.io/LineView/](https://lorenhey.github.io/LineView/)
 
 ---
 
-## ✨ Features
+## Web Viewer
 
-- **Zero-Backend Interactive Web Application**:
-  - Pure client-side HTML5, CSS3, SVG spectral plotter, and KaTeX rendering.
-  - Responsive crosshair inspection with dynamic coordinates readouts.
-  - Interactive Region of Interest (ROI) selection via click-and-drag.
-- **Astrophysical Coordinate Transformations**:
-  - Wavelength: Ångströms ($\text{Å}$), Nanometers ($\text{nm}$), Microns ($\mu\text{m}$).
-  - Frequency: Megahertz ($\text{MHz}$), Gigahertz ($\text{GHz}$).
-  - Radial Velocity: Optical Doppler convention ($v = c \cdot \Delta\lambda/\lambda_0$) and Radio Doppler convention ($v = c \cdot \Delta\nu/\nu_0$).
-- **Metrological Measurements**:
-  - Line centroid ($\bar{\lambda}$), Full Width at Half Maximum ($\text{FWHM}$).
-  - Integrated net line flux (trapezoidal integration).
-  - Equivalent Width ($W_\lambda$) with continuum baseline normalization.
-  - Doppler radial velocity ($v_{\text{rad}}$) and velocity dispersion ($\sigma_v$).
-- **Nonlinear Gaussian Fitting**:
-  - Levenberg-Marquardt optimization algorithm for spectral line decomposition.
-  - Fits amplitude $A$, center $\mu$, dispersion $\sigma$, and computes goodness of fit $R^2$.
-- **Continuum Baseline Subtraction**:
-  - Polynomial background fitting (orders 0, 1, and 2) with automated ROI line masking.
-- **Curated Astronomical Transition Catalog**:
-  - Optical/UV permitidas: Balmer series ($\text{H}\alpha$, $\text{H}\beta$, $\text{H}\gamma$), $\text{He I}$, $\text{Ca II H\&K}$, $\text{Na I D}$ doublet.
-  - Forbidden lines: $[\text{O III}]$, $[\text{N II}]$, $[\text{S II}]$.
-  - Radio lines: $\text{H I } 21\text{ cm}$ hyperfine, $\text{CO } J=1\to0$, $\text{OH}$ and $\text{H}_2\text{O}$ masers.
-  - Interactive cosmological redshift slider ($z$) synchronizing theoretical line markers.
-- **Preloaded Benchmark Spectra**:
-  1. *Nebulosa de Orión (M42)* — Emisión nebular óptica ($\text{H}\alpha$, $[\text{N II}]$, $[\text{O III}]$, $[\text{S II}]$).
-  2. *H I 21 cm Vía Láctea* — Perfil multi-brazo espiral galáctico en $1420.405\text{ MHz}$.
-  3. *Sol (Líneas de Fraunhofer)* — Doblete resonante de absorción $\text{Na I D}$.
-  4. *Cuásar 3C 273 ($z = 0.1583$)* — Emisión con corrimiento al rojo cosmológico.
-  5. *Estrella P Cygni* — Viento estelar masivo con perfil de absorción y emisión ensanchado.
-- **In-Browser Terminal CLI**:
-  - Emulates `lineview` commands (`inspect`, `measure`, `fit`, `baseline`, `catalog`, `unit`, `redshift`, `demo`).
-- **Python CLI & Local Library**:
-  - Local desktop tool supporting FITS, SDFITS, CSV, TSV, and TXT files.
+The browser application (`index.html`, `css/style.css`, `js/*.js`) runs entirely client-side using plain HTML5, CSS3, SVG, and vanilla JavaScript with no external CDNs or runtime frameworks.
+
+Capabilities:
+
+- **Open-first tabular loading**: drag and drop or open local 2-column `.csv`, `.tsv`, `.txt`, or `.dat` spectra. Header unit names (e.g., `frequency_mhz`, `flux_jy`) and optional `# SPECSYS:` / `# RESTFRQ:` metadata comments are detected automatically. If no spectral unit can be inferred, the axis is explicitly reported as `UNKNOWN` and can be overridden without silently guessing.
+- **Reproducible synthetic samples**: six explicitly labeled synthetic spectra (`H I 21 cm`, `OH 1665/1667 MHz`, `CO J=1→0`, `M42 Hα/[N II]/[S II]`, `Solar Na I D1/D2`, and `Quasar 3C 273 z=0.1583`) for immediate inspection.
+- **Coordinate conversions and Doppler conventions**: switch between frequency (`Hz`, `kHz`, `MHz`, `GHz`), wavelength (`Å`, `nm`, `µm`, `mm`, `cm`), and radial velocity (`km/s`, `m/s`) under strictly separated `radio`, `optical`, and `relativistic` Doppler conventions. Velocity conversion is refused with an explicit message if no rest frequency is selected.
+- **Reference frame transparency**: displays the declared reference frame or `UNKNOWN` without silently assuming `LSRK`.
+- **Interactive chart and cursor readout**: horizontal drag to select an ROI, mouse-wheel zoom, zoom-to-ROI, reset view, staggered non-overlapping catalog labels, and a dedicated instrument readout strip showing channel index, active coordinate, equivalent frequency, Doppler velocity, intensity, and nearest catalog line.
+- **Measurements and fitting**: non-parametric ROI statistics (peak, minimum, centroid, FWHM, trapezoidal net area, equivalent width, local RMS, radial velocity, velocity dispersion), polynomial baseline estimation (order 0, 1, or 2 masking the ROI), and damped Gauss-Newton (Levenberg-Marquardt) Gaussian fitting for both emission and absorption features.
+- **Export**: download standalone SVG plots and ROI measurement tables in CSV or JSON format.
 
 ---
 
-## 🚀 Web Quickstart
+## Python Package (FITS, Desktop GUI, and CLI)
 
-Open **[https://lorenhey.github.io/LineView/](https://lorenhey.github.io/LineView/)** in any modern web browser:
-1. Select a benchmark spectrum or drag and drop your own 2-column CSV/TXT spectrum file.
-2. Drag horizontally across a spectral peak to select a Region of Interest (ROI).
-3. Inspect centroid, FWHM, integrated area, equivalent width, and Doppler velocity in real time.
-4. Click **"Ajustar Perfil Gaussiano"** to compute nonlinear parameters and $R^2$.
-5. Toggle between Ångströms, GHz, and km/s to study kinematics.
-
----
-
-## 💻 Python Installation & Local CLI
-
-### Using `pip`
+For FITS 1D spectra with WCS headers, simple binary tables / SDFITS, Astropy `SpectralCoord` velocity conversions, and desktop plotting via PySide6 and pyqtgraph, install the local Python package:
 
 ```bash
-pip install lineview
+# Core library and CLI
+pip install .
+
+# With desktop Qt GUI (PySide6 + pyqtgraph)
+pip install ".[gui]"
 ```
 
-### Using `pipx` (recommended for CLI)
+### Usage
 
 ```bash
-pipx install lineview
-```
-
-### Running the Python GUI & CLI
-
-```bash
-# Launch interactive Qt GUI
+# Open a FITS or CSV spectrum directly in the desktop GUI
 lineview spectrum.fits
 
-# Inspect spectrum headers from terminal
+# Inspect file metadata and spectral axis summary
 lineview inspect spectrum.fits
 
-# Measure spectral line within a wavelength range
-lineview measure spectrum.fits --range 6550 6575 --unit angstrom
+# Measure statistics over a spectral interval (in the spectrum's axis units)
+lineview measure spectrum.fits 1420.1 1420.7
+
+# Fit a single Gaussian profile over an interval
+lineview fit spectrum.fits 1420.1 1420.7
 ```
 
 ---
 
-## 📐 Scientific Formulation
+## Doppler Conventions
 
-### 1. Equivalent Width ($W_\lambda$)
+With exact speed of light $c = 299\,792.458\text{ km/s}$ and rest frequency $\nu_0$ (wavelength $\lambda_0 = c/\nu_0$):
 
-$$W_\lambda = \int_{\lambda_1}^{\lambda_2} \left(1 - \frac{F(\lambda)}{F_c(\lambda)}\right) d\lambda$$
-
-Where $F(\lambda)$ is the observed spectral flux and $F_c(\lambda)$ is the local continuum baseline.
-
-### 2. Doppler Velocity Conventions
-
-- **Optical Convention** (linear in wavelength):
-  $$v_{\text{opt}} = c \cdot \frac{\lambda - \lambda_0}{\lambda_0} = c \cdot z$$
-
-- **Radio Convention** (linear in frequency):
-  $$v_{\text{rad}} = c \cdot \frac{\nu_0 - \nu}{\nu_0}$$
-
-- **Relativistic Doppler**:
-  $$1 + z = \sqrt{\frac{1 + \beta}{1 - \beta}}, \quad \beta = \frac{v}{c}$$
-
-### 3. Gaussian Profile
-
-$$F(\lambda) = y_0 + A \cdot \exp\left( - \frac{(\lambda - \mu)^2}{2\sigma^2} \right)$$
-
-$$\text{FWHM} = 2\sqrt{2\ln 2}\,\sigma \approx 2.35482\,\sigma$$
+- **Radio** (linear in frequency):
+  $$v_{\text{radio}} = c \cdot \frac{\nu_0 - \nu}{\nu_0}$$
+- **Optical** (linear in wavelength):
+  $$v_{\text{opt}} = c \cdot \frac{\lambda - \lambda_0}{\lambda_0} = c \cdot \frac{\nu_0 - \nu}{\nu}$$
+- **Relativistic**:
+  $$v_{\text{rel}} = c \cdot \frac{\nu_0^2 - \nu^2}{\nu_0^2 + \nu^2}$$
 
 ---
 
-## 🧪 Testing
-
-Run the test suite using pytest:
+## Testing
 
 ```bash
 pytest
@@ -128,6 +76,12 @@ pytest
 
 ---
 
-## 📄 License
+## License — Public Domain (CC0 1.0 Universal)
 
-This project is licensed under the [MIT License](LICENSE).
+All original work in this repository (Python source code, tests, documentation, and the standalone client-side web interface) is dedicated to the public domain under the **CC0 1.0 Universal** Public Domain Dedication. See [LICENSE](LICENSE) for the full legal text and [https://creativecommons.org/publicdomain/zero/1.0/](https://creativecommons.org/publicdomain/zero/1.0/) for the summary.
+
+### Third-Party Dependencies and Reference Data
+
+- **External Python dependencies** (`astropy`, `numpy`, `pandas`, `scipy`, `typer`, and optional `PySide6`, `pyqtgraph`, `pytest`, `pytest-qt`) are installed separately via package managers and remain subject to their respective original licenses.
+- **Web assets**: the web interface uses no third-party CDNs or vendored libraries.
+- **Transition rest frequencies and wavelengths** in the built-in catalog are standard laboratory physical reference values compiled from public spectroscopic databases (NIST ASD, CDMS, JPL), cited by source for metrological traceability.
