@@ -1,3 +1,7 @@
+"""
+Mediciones estadísticas no paramétricas sobre regiones espectrales (ROI). / Non-parametric statistical measurements over spectral regions (ROI).
+"""
+
 import numpy as np
 from astropy import units as u
 from typing import Dict, Any, Tuple

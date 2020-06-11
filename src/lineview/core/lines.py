@@ -1,3 +1,7 @@
+"""
+Catálogo integrado de líneas espectrales de referencia y carga de tablas CSV. / Built-in reference spectral line catalog and CSV table loader.
+"""
+
 import csv
 from dataclasses import dataclass
 from pathlib import Path

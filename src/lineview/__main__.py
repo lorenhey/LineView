@@ -1,3 +1,7 @@
+"""
+Punto de entrada principal de LineView (GUI de escritorio y CLI). / Main entry point for LineView (desktop GUI and CLI).
+"""
+
 import sys
 from pathlib import Path
 from lineview.cli.main import app as cli_app

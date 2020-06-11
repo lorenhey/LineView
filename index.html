@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LineView — Visor de líneas espectrales</title>
-  <meta name="description" content="Visor científico ligero para inspeccionar espectros astronómicos, ejes espectrales, convenciones Doppler, líneas de referencia y mediciones rápidas.">
+  <meta name="description" content="Visor científico ligero para inspeccionar espectros astronómicos, ejes espectrales, convenciones Doppler, líneas de referencia y mediciones rápidas. / Lightweight scientific viewer for inspecting astronomical spectra, spectral axes, Doppler conventions, reference lines, and quick measurements.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000000'/%3E%3Cpath d='M3 24 L10 24 L13 21 L16 6 L19 21 L22 24 L29 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script>
@@ -27,25 +27,29 @@
     <div class="masthead-inner">
       <div class="masthead-brand">
         <h1 class="masthead-title">LineView</h1>
-        <span class="masthead-version">v2.0.0</span>
-        <p class="masthead-subtitle">Visor científico de líneas espectrales · radioastronomía y espectroscopía</p>
+        <span class="masthead-version">v1.3.0</span>
+        <p class="masthead-subtitle" data-i18n="masthead_subtitle">Visor científico de líneas espectrales · radioastronomía y espectroscopía</p>
       </div>
       <div class="masthead-right">
-        <nav class="masthead-nav" aria-label="Secciones">
-          <a href="#espectro">Espectro</a>
+        <nav class="masthead-nav" aria-label="Secciones / Sections">
+          <a href="#espectro" data-i18n="nav_spectrum">Espectro</a>
           <span class="masthead-sep" aria-hidden="true">·</span>
-          <a href="#catalogo">Catálogo</a>
+          <a href="#catalogo" data-i18n="nav_catalog">Catálogo</a>
           <span class="masthead-sep" aria-hidden="true">·</span>
-          <a href="#referencia">Convenciones</a>
+          <a href="#referencia" data-i18n="nav_reference">Convenciones</a>
           <span class="masthead-sep" aria-hidden="true">·</span>
-          <a href="#cli-python">Python y CLI</a>
+          <a href="#cli-python" data-i18n="nav_cli_python">Python y CLI</a>
           <span class="masthead-sep" aria-hidden="true">·</span>
-          <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
+          <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer" data-i18n="nav_github">Repositorio GitHub</a>
         </nav>
-        <div class="theme-switcher" role="group" aria-label="Tema de color">
-          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">Sistema</button>
-          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
-          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Claro</button>
+        <div class="lang-switcher" role="group" aria-label="Idioma / Language">
+          <button type="button" class="lang-btn" data-lang-choice="es" aria-pressed="true">ES</button>
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="false">EN</button>
+        </div>
+        <div class="theme-switcher" role="group" aria-label="Tema de color / Color theme">
+          <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true" data-i18n="theme_system">Sistema</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="theme_dark">Oscuro</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false" data-i18n="theme_light">Claro</button>
         </div>
       </div>
     </div>
@@ -54,25 +58,25 @@
   <main class="page-main">
 
     <!-- Barra Open-First: abrir archivo o seleccionar muestra sintética -->
-    <section id="espectro" class="open-bar" aria-label="Apertura de espectro y metadatos">
+    <section id="espectro" class="open-bar" aria-label="Apertura de espectro y metadatos / Open spectrum and metadata">
       <div id="workspace-drop-area">
         <div class="open-bar-controls">
           <div class="open-file-group">
-            <button type="button" id="btn-open-file" class="btn-primary">Abrir CSV / TSV / TXT…</button>
+            <button type="button" id="btn-open-file" class="btn-primary" data-i18n="btn_open_file">Abrir CSV / TSV / TXT…</button>
             <input type="file" id="spectrum-file-input" class="sr-only" accept=".csv,.tsv,.txt,.dat">
-            <span class="drag-hint">o arrastrá un archivo tabular de 2 columnas sobre esta barra</span>
+            <span class="drag-hint" data-i18n="drag_hint">o arrastrá un archivo tabular de 2 columnas sobre esta barra</span>
           </div>
           <div class="open-sample-group">
-            <label for="spectrum-preset-select">Muestra sintética de inspección</label>
+            <label for="spectrum-preset-select" data-i18n="sample_label">Muestra sintética de inspección</label>
             <select id="spectrum-preset-select"></select>
           </div>
         </div>
 
         <div class="metadata-strip" aria-live="polite">
-          <span class="meta-item"><span class="meta-key">Fuente:</span> <span id="meta-source" class="meta-val">—</span></span>
-          <span class="meta-item"><span class="meta-key">Muestras:</span> <span id="meta-channels" class="meta-val">—</span></span>
-          <span class="meta-item"><span class="meta-key">Unidad origen:</span> <span id="meta-unit-status" class="meta-val">—</span></span>
-          <span class="meta-item"><span class="meta-key">Reference frame:</span> <span id="meta-frame" class="meta-val">UNKNOWN</span></span>
+          <span class="meta-item"><span class="meta-key" data-i18n="meta_source_key">Fuente:</span> <span id="meta-source" class="meta-val">—</span></span>
+          <span class="meta-item"><span class="meta-key" data-i18n="meta_channels_key">Muestras:</span> <span id="meta-channels" class="meta-val">—</span></span>
+          <span class="meta-item"><span class="meta-key" data-i18n="meta_unit_key">Unidad origen:</span> <span id="meta-unit-status" class="meta-val">—</span></span>
+          <span class="meta-item"><span class="meta-key" data-i18n="meta_frame_key">Reference frame:</span> <span id="meta-frame" class="meta-val">UNKNOWN</span></span>
         </div>
         <p id="spectrum-description" class="meta-desc">Cargando muestra inicial…</p>
       </div>
@@ -84,72 +88,72 @@
       <div class="workspace-primary">
 
         <!-- Gráfico espectral y barra de lectura de cursor -->
-        <section class="plot-panel" aria-label="Gráfico espectral">
+        <section class="plot-panel" aria-label="Gráfico espectral / Spectrum plot">
           <div class="plot-header">
             <div id="axis-declaration" class="axis-declaration">Eje: —</div>
             <div class="plot-actions">
-              <button type="button" id="btn-zoom-roi" class="btn-small">Zoom al ROI</button>
-              <button type="button" id="btn-reset-zoom" class="btn-small">Restaurar vista</button>
-              <button type="button" id="btn-export-svg" class="btn-small">Exportar SVG</button>
+              <button type="button" id="btn-zoom-roi" class="btn-small" data-i18n="btn_zoom_roi">Zoom al ROI</button>
+              <button type="button" id="btn-reset-zoom" class="btn-small" data-i18n="btn_reset_zoom">Restaurar vista</button>
+              <button type="button" id="btn-export-svg" class="btn-small" data-i18n="btn_export_svg">Exportar SVG</button>
             </div>
           </div>
 
           <div class="plot-legend-bar">
             <div class="legend-items">
-              <span class="legend-item"><span class="swatch swatch-spectrum" aria-hidden="true"></span> Espectro</span>
-              <span class="legend-item"><span class="swatch swatch-fit" aria-hidden="true"></span> Ajuste gaussiano</span>
-              <span class="legend-item"><span class="swatch swatch-baseline" aria-hidden="true"></span> Continuo</span>
-              <span class="legend-item"><span class="swatch swatch-marker" aria-hidden="true"></span> Catálogo</span>
+              <span class="legend-item"><span class="swatch swatch-spectrum" aria-hidden="true"></span> <span data-i18n="legend_spectrum">Espectro</span></span>
+              <span class="legend-item"><span class="swatch swatch-fit" aria-hidden="true"></span> <span data-i18n="legend_fit">Ajuste gaussiano</span></span>
+              <span class="legend-item"><span class="swatch swatch-baseline" aria-hidden="true"></span> <span data-i18n="legend_baseline">Continuo</span></span>
+              <span class="legend-item"><span class="swatch swatch-marker" aria-hidden="true"></span> <span data-i18n="legend_marker">Catálogo</span></span>
             </div>
-            <span class="plot-help">Arrastrá en horizontal para fijar ROI · rueda para zoom · doble clic restaura</span>
+            <span class="plot-help" data-i18n="plot_help">Arrastrá en horizontal para fijar ROI · rueda para zoom · doble clic restaura</span>
           </div>
 
           <div id="plot-container"></div>
 
           <!-- Barra de lectura científica fija bajo el gráfico -->
-          <div class="cursor-strip" aria-label="Lectura del cursor">
+          <div class="cursor-strip" aria-label="Lectura del cursor / Cursor readout">
             <div class="ro-cell">
-              <span class="ro-label">Canal</span>
+              <span class="ro-label" data-i18n="ro_channel">Canal</span>
               <span id="ro-channel" class="ro-value">—</span>
             </div>
             <div class="ro-cell">
-              <span class="ro-label">Eje activo (X)</span>
+              <span class="ro-label" data-i18n="ro_x">Eje activo (X)</span>
               <span id="ro-x" class="ro-value">—</span>
             </div>
             <div class="ro-cell">
-              <span class="ro-label">Frecuencia eq.</span>
+              <span class="ro-label" data-i18n="ro_freq">Frecuencia eq.</span>
               <span id="ro-freq" class="ro-value">—</span>
             </div>
             <div class="ro-cell">
-              <span class="ro-label">Velocidad Doppler</span>
+              <span class="ro-label" data-i18n="ro_vel">Velocidad Doppler</span>
               <span id="ro-vel" class="ro-value">—</span>
             </div>
             <div class="ro-cell">
-              <span class="ro-label">Intensidad (Y)</span>
+              <span class="ro-label" data-i18n="ro_y">Intensidad (Y)</span>
               <span id="ro-y" class="ro-value">—</span>
             </div>
             <div class="ro-cell">
-              <span class="ro-label">Línea más cercana</span>
+              <span class="ro-label" data-i18n="ro_nearest">Línea más cercana</span>
               <span id="ro-nearest" class="ro-value">—</span>
             </div>
           </div>
         </section>
 
         <!-- Tabla de mediciones del ROI -->
-        <section class="data-box" aria-label="Mediciones de la región de interés">
+        <section class="data-box" aria-label="Mediciones de la región de interés / Region of interest measurements">
           <div class="data-box-header">
-            <h2>Mediciones de la región seleccionada (ROI)</h2>
+            <h2 data-i18n="roi_heading">Mediciones de la región seleccionada (ROI)</h2>
             <div class="plot-actions">
-              <button type="button" id="btn-export-csv" class="btn-small">Exportar CSV</button>
-              <button type="button" id="btn-export-json" class="btn-small">Exportar JSON</button>
+              <button type="button" id="btn-export-csv" class="btn-small" data-i18n="btn_export_csv">Exportar CSV</button>
+              <button type="button" id="btn-export-json" class="btn-small" data-i18n="btn_export_json">Exportar JSON</button>
             </div>
           </div>
           <div class="table-scroll">
             <table class="sci-table">
               <thead>
                 <tr>
-                  <th>Parámetro</th>
-                  <th class="num">Valor y unidades</th>
+                  <th data-i18n="th_param">Parámetro</th>
+                  <th class="num" data-i18n="th_value_units">Valor y unidades</th>
                 </tr>
               </thead>
               <tbody id="measurements-table-body">
@@ -162,16 +166,16 @@
         </section>
 
         <!-- Resultado del ajuste gaussiano (visible cuando se ejecuta) -->
-        <section id="fit-results-section" class="data-box" aria-label="Resultado de ajuste gaussiano" hidden>
+        <section id="fit-results-section" class="data-box" aria-label="Resultado de ajuste gaussiano / Gaussian fit results" hidden>
           <div class="data-box-header">
-            <h3>Ajuste gaussiano (Levenberg-Marquardt)</h3>
+            <h3 data-i18n="fit_heading">Ajuste gaussiano (Levenberg-Marquardt)</h3>
           </div>
           <div class="table-scroll">
             <table class="sci-table">
               <thead>
                 <tr>
-                  <th>Parámetro del modelo y<sub>0</sub> + A·exp(−(x−μ)² / 2σ²)</th>
-                  <th class="num">Estimación</th>
+                  <th data-i18n-html="th_fit_model_html">Parámetro del modelo y<sub>0</sub> + A·exp(−(x−μ)² / 2σ²)</th>
+                  <th class="num" data-i18n="th_fit_est">Estimación</th>
                 </tr>
               </thead>
               <tbody id="fit-results-body"></tbody>
@@ -182,57 +186,57 @@
       </div>
 
       <!-- Inspector técnico lateral derecho -->
-      <aside class="workspace-inspector" aria-label="Controles de eje y medición">
+      <aside class="workspace-inspector" aria-label="Controles de eje y medición / Axis and measurement controls">
 
         <fieldset class="inspector-group">
-          <legend>Eje espectral y Doppler</legend>
+          <legend data-i18n="legend_axis_doppler">Eje espectral y Doppler</legend>
 
           <div id="unit-override-wrap" class="field" hidden>
-            <label for="unit-override-select">Unidad física del archivo (override)</label>
+            <label for="unit-override-select" data-i18n="label_unit_override">Unidad física del archivo (override)</label>
             <select id="unit-override-select">
-              <option value="unknown">UNKNOWN (sin unidad física)</option>
-              <option value="hz">Frecuencia — Hz</option>
-              <option value="khz">Frecuencia — kHz</option>
-              <option value="mhz">Frecuencia — MHz</option>
-              <option value="ghz">Frecuencia — GHz</option>
-              <option value="angstrom">Longitud de onda — Å</option>
-              <option value="nm">Longitud de onda — nm</option>
-              <option value="um">Longitud de onda — µm</option>
-              <option value="mm">Longitud de onda — mm</option>
-              <option value="cm">Longitud de onda — cm</option>
-              <option value="kms">Velocidad radial — km/s</option>
-              <option value="ms">Velocidad radial — m/s</option>
+              <option value="unknown" data-i18n="opt_ov_unknown">UNKNOWN (sin unidad física)</option>
+              <option value="hz" data-i18n="opt_ov_hz">Frecuencia — Hz</option>
+              <option value="khz" data-i18n="opt_ov_khz">Frecuencia — kHz</option>
+              <option value="mhz" data-i18n="opt_ov_mhz">Frecuencia — MHz</option>
+              <option value="ghz" data-i18n="opt_ov_ghz">Frecuencia — GHz</option>
+              <option value="angstrom" data-i18n="opt_ov_angstrom">Longitud de onda — Å</option>
+              <option value="nm" data-i18n="opt_ov_nm">Longitud de onda — nm</option>
+              <option value="um" data-i18n="opt_ov_um">Longitud de onda — µm</option>
+              <option value="mm" data-i18n="opt_ov_mm">Longitud de onda — mm</option>
+              <option value="cm" data-i18n="opt_ov_cm">Longitud de onda — cm</option>
+              <option value="kms" data-i18n="opt_ov_kms">Velocidad radial — km/s</option>
+              <option value="ms" data-i18n="opt_ov_ms">Velocidad radial — m/s</option>
             </select>
             <div id="unit-override-notice" class="notice-error" hidden></div>
           </div>
 
           <div class="field">
-            <label for="axis-unit-select">Unidad de visualización</label>
+            <label for="axis-unit-select" data-i18n="label_display_unit">Unidad de visualización</label>
             <select id="axis-unit-select">
-              <optgroup label="Frecuencia">
+              <optgroup label="Frecuencia" data-i18n-label="optgrp_freq">
                 <option value="hz">Hz</option>
                 <option value="khz">kHz</option>
                 <option value="mhz">MHz</option>
                 <option value="ghz">GHz</option>
               </optgroup>
-              <optgroup label="Longitud de onda">
-                <option value="angstrom">Ångström (Å)</option>
-                <option value="nm">Nanómetros (nm)</option>
-                <option value="um">Micrómetros (µm)</option>
-                <option value="mm">Milímetros (mm)</option>
-                <option value="cm">Centímetros (cm)</option>
+              <optgroup label="Longitud de onda" data-i18n-label="optgrp_wave">
+                <option value="angstrom" data-i18n="opt_angstrom">Ångström (Å)</option>
+                <option value="nm" data-i18n="opt_nm">Nanómetros (nm)</option>
+                <option value="um" data-i18n="opt_um">Micrómetros (µm)</option>
+                <option value="mm" data-i18n="opt_mm">Milímetros (mm)</option>
+                <option value="cm" data-i18n="opt_cm">Centímetros (cm)</option>
               </optgroup>
-              <optgroup label="Velocidad radial (requiere reposo)">
+              <optgroup label="Velocidad radial (requiere reposo)" data-i18n-label="optgrp_vel">
                 <option value="kms">km/s</option>
                 <option value="ms">m/s</option>
               </optgroup>
-              <option value="unknown">Sin unidad (UNKNOWN)</option>
+              <option value="unknown" data-i18n="opt_disp_unknown">Sin unidad (UNKNOWN)</option>
             </select>
           </div>
 
           <div class="field">
-            <span class="field-label">Convención Doppler activa</span>
-            <div class="radio-row" role="radiogroup" aria-label="Convención Doppler">
+            <span class="field-label" data-i18n="label_doppler">Convención Doppler activa</span>
+            <div class="radio-row" role="radiogroup" aria-label="Convención Doppler / Doppler convention">
               <label class="radio-opt"><input type="radio" name="doppler-convention" value="radio" checked> radio</label>
               <label class="radio-opt"><input type="radio" name="doppler-convention" value="optical"> optical</label>
               <label class="radio-opt"><input type="radio" name="doppler-convention" value="relativistic"> relativistic</label>
@@ -240,74 +244,74 @@
           </div>
 
           <div class="field">
-            <label for="rest-line-select">Línea / frecuencia de reposo</label>
+            <label for="rest-line-select" data-i18n="label_rest_line">Línea / frecuencia de reposo</label>
             <select id="rest-line-select"></select>
           </div>
 
           <div id="manual-rest-wrap" class="field" hidden>
-            <label for="manual-rest-mhz">Frecuencia de reposo manual (MHz)</label>
-            <input type="number" id="manual-rest-mhz" step="any" min="0.0001" placeholder="Ej.: 1420.405752">
+            <label for="manual-rest-mhz" data-i18n="label_manual_rest">Frecuencia de reposo manual (MHz)</label>
+            <input type="number" id="manual-rest-mhz" step="any" min="0.0001" placeholder="Ej.: 1420.405752" data-i18n-placeholder="placeholder_manual_rest">
           </div>
 
           <div id="rest-source-display" class="rest-origin">Reposo: —</div>
           <div id="axis-notice" class="notice-error" role="alert" hidden></div>
 
-          <p class="field-note">
+          <p class="field-note" data-i18n-html="frame_note_html">
             El navegador nunca asume <code>LSRK</code> si el archivo no declara <code>SPECSYS</code>. Las transformaciones entre sistemas de referencia (<code>TOPOCENT</code> ↔ <code>LSRK</code> / <code>BARYCENT</code>) requieren efemérides, coordenadas del blanco, ubicación del observatorio y tiempo de observación, disponibles en la versión local de Python vía <code>astropy.coordinates.SpectralCoord</code>.
           </p>
         </fieldset>
 
         <fieldset class="inspector-group">
-          <legend>Línea base y perfil gaussiano</legend>
+          <legend data-i18n="legend_baseline_fit">Línea base y perfil gaussiano</legend>
 
           <div class="field">
-            <label for="continuum-poly-order">Ajuste de continuo polinomial (enmascara ROI)</label>
+            <label for="continuum-poly-order" data-i18n="label_continuum_order">Ajuste de continuo polinomial (enmascara ROI)</label>
             <div class="inline-row">
               <select id="continuum-poly-order">
-                <option value="0">Grado 0 (constante)</option>
-                <option value="1" selected>Grado 1 (lineal)</option>
-                <option value="2">Grado 2 (cuadrático)</option>
+                <option value="0" data-i18n="opt_poly_0">Grado 0 (constante)</option>
+                <option value="1" selected data-i18n="opt_poly_1">Grado 1 (lineal)</option>
+                <option value="2" data-i18n="opt_poly_2">Grado 2 (cuadrático)</option>
               </select>
-              <button type="button" id="btn-sub-continuum">Ajustar</button>
-              <button type="button" id="btn-reset-continuum">Quitar</button>
+              <button type="button" id="btn-sub-continuum" data-i18n="btn_fit_continuum">Ajustar</button>
+              <button type="button" id="btn-reset-continuum" data-i18n="btn_clear">Quitar</button>
             </div>
             <p id="baseline-status" class="field-note">Sin continuo ajustado.</p>
           </div>
 
           <div class="field">
-            <span class="field-label">Ajuste gaussiano en ROI</span>
+            <span class="field-label" data-i18n="label_gauss_roi">Ajuste gaussiano en ROI</span>
             <div class="inline-row">
-              <button type="button" id="btn-fit-gaussian" class="btn-primary">Ajustar gaussiana</button>
-              <button type="button" id="btn-clear-fit">Quitar</button>
+              <button type="button" id="btn-fit-gaussian" class="btn-primary" data-i18n="btn_fit_gaussian">Ajustar gaussiana</button>
+              <button type="button" id="btn-clear-fit" data-i18n="btn_clear">Quitar</button>
             </div>
-            <p class="field-note">Ajusta emisión (A &gt; 0) o absorción (A &lt; 0) sobre el intervalo seleccionado.</p>
+            <p class="field-note" data-i18n="gauss_note">Ajusta emisión (A &gt; 0) o absorción (A &lt; 0) sobre el intervalo seleccionado.</p>
             <div id="fit-notice" class="notice-error" role="alert" hidden></div>
           </div>
         </fieldset>
 
         <fieldset class="inspector-group">
-          <legend>Superposición de catálogo</legend>
+          <legend data-i18n="legend_catalog_overlay">Superposición de catálogo</legend>
 
           <div class="field">
             <label class="check-opt">
               <input type="checkbox" id="toggle-markers" checked>
-              Mostrar marcadores de transiciones
+              <span data-i18n="label_show_markers">Mostrar marcadores de transiciones</span>
             </label>
           </div>
 
           <div class="field">
-            <label for="catalog-band-filter">Filtrar banda en gráfico</label>
+            <label for="catalog-band-filter" data-i18n="label_band_filter">Filtrar banda en gráfico</label>
             <select id="catalog-band-filter">
-              <option value="all">Todas (radio / mm + óptico)</option>
-              <option value="radio">Solo radio y milimétricas</option>
-              <option value="optical">Solo óptico / UV</option>
+              <option value="all" data-i18n="opt_band_all">Todas (radio / mm + óptico)</option>
+              <option value="radio" data-i18n="opt_band_radio">Solo radio y milimétricas</option>
+              <option value="optical" data-i18n="opt_band_optical">Solo óptico / UV</option>
             </select>
           </div>
 
           <div class="field">
-            <label for="input-redshift">Desplazamiento cosmológico de marcadores (z)</label>
+            <label for="input-redshift" data-i18n="label_redshift">Desplazamiento cosmológico de marcadores (z)</label>
             <div class="redshift-row">
-              <input type="range" id="slider-redshift" min="-0.02" max="0.40" step="0.0005" value="0" aria-label="Control deslizante de redshift z">
+              <input type="range" id="slider-redshift" min="-0.02" max="0.40" step="0.0005" value="0" aria-label="Control deslizante de redshift z / Redshift z slider">
               <input type="number" id="input-redshift" step="0.0005" min="-0.05" max="2.0" value="0.0000">
               <button type="button" id="btn-reset-redshift" class="btn-small">z=0</button>
             </div>
@@ -319,15 +323,15 @@
     </div>
 
     <!-- Catálogo completo de transiciones de referencia -->
-    <section id="catalogo" class="doc-section" aria-label="Catálogo de transiciones de referencia">
+    <section id="catalogo" class="doc-section" aria-label="Catálogo de transiciones de referencia / Reference transition catalog">
       <div class="doc-section-head">
-        <h2>Catálogo de transiciones de referencia</h2>
+        <h2 data-i18n="cat_heading">Catálogo de transiciones de referencia</h2>
         <div class="plot-actions">
-          <button type="button" id="btn-cat-all" class="btn-small">Activar todas</button>
-          <button type="button" id="btn-cat-none" class="btn-small">Desactivar todas</button>
+          <button type="button" id="btn-cat-all" class="btn-small" data-i18n="btn_cat_all">Activar todas</button>
+          <button type="button" id="btn-cat-none" class="btn-small" data-i18n="btn_cat_none">Desactivar todas</button>
         </div>
       </div>
-      <p class="doc-lead">
+      <p class="doc-lead" data-i18n="cat_lead">
         Frecuencias y longitudes de onda de laboratorio compiladas con procedencia explícita (NIST ASD, CDMS y JPL). Activá o desactivá cada transición en el gráfico o fijala como frecuencia de reposo activa.
       </p>
       <div class="data-box">
@@ -335,14 +339,14 @@
           <table class="sci-table">
             <thead>
               <tr>
-                <th class="col-check">Ver</th>
-                <th>Especie y transición</th>
-                <th class="num">Frecuencia reposo</th>
-                <th class="num">Longitud de onda</th>
-                <th>Banda / tipo</th>
-                <th>Fuente</th>
-                <th>Notas observacionales</th>
-                <th class="col-action">Reposo</th>
+                <th class="col-check" data-i18n="th_cat_show">Ver</th>
+                <th data-i18n="th_cat_species">Especie y transición</th>
+                <th class="num" data-i18n="th_cat_freq">Frecuencia reposo</th>
+                <th class="num" data-i18n="th_cat_wave">Longitud de onda</th>
+                <th data-i18n="th_cat_band">Banda / tipo</th>
+                <th data-i18n="th_cat_source">Fuente</th>
+                <th data-i18n="th_cat_notes">Notas observacionales</th>
+                <th class="col-action" data-i18n="th_cat_rest">Reposo</th>
               </tr>
             </thead>
             <tbody id="catalog-table-body"></tbody>
@@ -352,55 +356,55 @@
     </section>
 
     <!-- Referencia científica de convenciones Doppler y mediciones -->
-    <section id="referencia" class="doc-section" aria-label="Convenciones Doppler y definiciones metrológicas">
+    <section id="referencia" class="doc-section" aria-label="Convenciones Doppler y definiciones metrológicas / Doppler conventions and measurement definitions">
       <div class="doc-section-head">
-        <h2>Convenciones Doppler y definiciones de medida</h2>
+        <h2 data-i18n="ref_heading">Convenciones Doppler y definiciones de medida</h2>
       </div>
       <div class="prose-columns">
-        <p>
+        <p data-i18n-html="ref_intro_html">
           Una velocidad radial no es una simple unidad alternativa de frecuencia: depende siempre de una transición de reposo (ν<sub>0</sub> o λ<sub>0</sub>), una convención Doppler definida y un sistema de referencia espectral. LineView mantiene las tres convenciones estrictamente separadas, con velocidad de la luz exacta <code>c = 299 792.458 km/s</code>:
         </p>
 
         <dl class="formula-list">
-          <dt>Radio (lineal en ν)</dt>
-          <dd>
+          <dt data-i18n="ref_dt_radio">Radio (lineal en ν)</dt>
+          <dd data-i18n-html="ref_dd_radio_html">
             <span class="math-expr">v<sub>radio</sub> = c · (ν<sub>0</sub> − ν) / ν<sub>0</sub></span>
             — estándar en espectroscopía heterodina de radioastronomía (H I 21 cm, OH, CO).
           </dd>
-          <dt>Óptica (lineal en λ)</dt>
-          <dd>
+          <dt data-i18n="ref_dt_optical">Óptica (lineal en λ)</dt>
+          <dd data-i18n-html="ref_dd_optical_html">
             <span class="math-expr">v<sub>opt</sub> = c · (λ − λ<sub>0</sub>) / λ<sub>0</sub> = c · (ν<sub>0</sub> − ν) / ν = c · z</span>
             — estándar en espectrógrafos ópticos y UV.
           </dd>
-          <dt>Relativista</dt>
-          <dd>
+          <dt data-i18n="ref_dt_rel">Relativista</dt>
+          <dd data-i18n-html="ref_dd_rel_html">
             <span class="math-expr">v<sub>rel</sub> = c · (ν<sub>0</sub>² − ν²) / (ν<sub>0</sub>² + ν²) = c · ((1 + z)² − 1) / ((1 + z)² + 1)</span>
             — requerida para velocidades altas (v ≳ 0.1 c).
           </dd>
         </dl>
 
-        <h3>Mediciones sobre la región de interés (ROI)</h3>
+        <h3 data-i18n="ref_roi_sub">Mediciones sobre la región de interés (ROI)</h3>
         <ul>
-          <li><strong>Centroide ponderado:</strong> primer momento de la señal neta respecto de la línea base local (o del continuo polinomial ajustado), <code>x̄ = Σ(x<sub>i</sub> · |y<sub>i</sub> − y<sub>c,i</sub>|) / Σ|y<sub>i</sub> − y<sub>c,i</sub>|</code> sobre canales del mismo signo que el extremo principal.</li>
-          <li><strong>FWHM no paramétrico:</strong> distancia entre los cruces interpolados linealmente al 50 % de la amplitud neta respecto del continuo. Para una gaussiana pura, <code>FWHM = 2√(2 ln 2) · σ ≈ 2.35482 · σ</code>.</li>
-          <li><strong>Área integrada neta:</strong> cuadratura trapezoidal de <code>(F(x) − F<sub>c</sub>(x)) dx</code> sobre el ROI, reportada con unidades explícitas.</li>
-          <li><strong>Ancho equivalente (W):</strong> <code>W = ∫ (1 − F(x) / F<sub>c</sub>(x)) dx</code> cuando el continuo <code>F<sub>c</sub> &gt; 0</code> (negativo en emisión, positivo en absorción).</li>
-          <li><strong>Ajuste gaussiano:</strong> optimización no lineal amortiguada (Levenberg-Marquardt) del modelo <code>y(x) = y<sub>0</sub> + A · exp(−(x − μ)² / (2σ²))</code> en coordenadas normalizadas, con cálculo del área analítica <code>A · σ · √(2π)</code>, <code>R²</code> y RMS residual.</li>
+          <li data-i18n-html="ref_li_centroid_html"><strong>Centroide ponderado:</strong> primer momento de la señal neta respecto de la línea base local (o del continuo polinomial ajustado), <code>x̄ = Σ(x<sub>i</sub> · |y<sub>i</sub> − y<sub>c,i</sub>|) / Σ|y<sub>i</sub> − y<sub>c,i</sub>|</code> sobre canales del mismo signo que el extremo principal.</li>
+          <li data-i18n-html="ref_li_fwhm_html"><strong>FWHM no paramétrico:</strong> distancia entre los cruces interpolados linealmente al 50 % de la amplitud neta respecto del continuo. Para una gaussiana pura, <code>FWHM = 2√(2 ln 2) · σ ≈ 2.35482 · σ</code>.</li>
+          <li data-i18n-html="ref_li_area_html"><strong>Área integrada neta:</strong> cuadratura trapezoidal de <code>(F(x) − F<sub>c</sub>(x)) dx</code> sobre el ROI, reportada con unidades explícitas.</li>
+          <li data-i18n-html="ref_li_ew_html"><strong>Ancho equivalente (W):</strong> <code>W = ∫ (1 − F(x) / F<sub>c</sub>(x)) dx</code> cuando el continuo <code>F<sub>c</sub> &gt; 0</code> (negativo en emisión, positivo en absorción).</li>
+          <li data-i18n-html="ref_li_gauss_html"><strong>Ajuste gaussiano:</strong> optimización no lineal amortiguada (Levenberg-Marquardt) del modelo <code>y(x) = y<sub>0</sub> + A · exp(−(x − μ)² / (2σ²))</code> en coordenadas normalizadas, con cálculo del área analítica <code>A · σ · √(2π)</code>, <code>R²</code> y RMS residual.</li>
         </ul>
       </div>
     </section>
 
     <!-- Uso local en Python (FITS, GUI Qt y CLI real) -->
-    <section id="cli-python" class="doc-section" aria-label="Herramienta local Python para FITS, GUI y CLI">
+    <section id="cli-python" class="doc-section" aria-label="Herramienta local Python para FITS, GUI y CLI / Local Python tool for FITS, GUI, and CLI">
       <div class="doc-section-head">
-        <h2>Aplicación local en Python (FITS, GUI Qt y CLI)</h2>
+        <h2 data-i18n="cli_heading">Aplicación local en Python (FITS, GUI Qt y CLI)</h2>
       </div>
       <div class="prose-columns">
-        <p>
+        <p data-i18n-html="cli_intro_html">
           Esta interfaz web funciona íntegramente en el navegador para archivos tabulares (CSV, TSV, TXT) y muestras sintéticas. Para abrir archivos <strong>FITS 1D con WCS</strong> y tablas binarias/SDFITS simples, convertir ejes mediante <code>astropy.coordinates.SpectralCoord</code> o trabajar desde escritorio, el mismo repositorio provee el paquete Python <code>lineview</code> (interfaz Qt con PySide6/pyqtgraph + CLI Typer):
         </p>
 
-        <pre class="cli-block"><code># Instalar desde el repositorio local (con interfaz de escritorio opcional)
+        <pre class="cli-block"><code data-i18n="cli_code"># Instalar desde el repositorio local (con interfaz de escritorio opcional)
 pip install ".[gui]"
 
 # Abrir un archivo FITS o CSV directamente en la GUI de escritorio
@@ -415,7 +419,7 @@ lineview measure espectro.fits 1420.1 1420.7
 # Ajustar una gaussiana sobre un intervalo
 lineview fit espectro.fits 1420.1 1420.7</code></pre>
 
-        <p class="field-note">
+        <p class="field-note" data-i18n-html="cli_note_html">
           Si cargás un archivo CSV/TXT sin unidad reconocible en el encabezado (por ejemplo columnas genéricas <code>x, y</code>), LineView marca explícitamente la unidad como <code>UNKNOWN</code> y permite asignar un override sin sobreescribir el dato original. Comentarios opcionales en la cabecera como <code># SPECSYS: LSRK</code> o <code># RESTFRQ: 1420405751.77</code> se leen automáticamente.
         </p>
       </div>
@@ -426,19 +430,20 @@ lineview fit espectro.fits 1420.1 1420.7</code></pre>
   <footer class="site-footer">
     <div class="footer-inner">
       <div>
-        <p><strong>LineView v2.0.0</strong> — Visor científico de líneas espectrales · <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer">github.com/lorenhey/LineView</a> · Autor: Loren (@lorenhey)</p>
-        <p>
+        <p data-i18n-html="footer_title_html"><strong>LineView v1.3.0</strong> — Visor científico de líneas espectrales · <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer">github.com/lorenhey/LineView</a></p>
+        <p data-i18n-html="footer_license_html">
           <strong>Dominio público — CC0 1.0 Universal:</strong> la obra original de este repositorio (código fuente, tests, documentación y esta aplicación web sin dependencias externas) se dedica al dominio público bajo
           <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>
           (<a href="LICENSE">ver texto legal completo en LICENSE</a>).
         </p>
-        <p>
+        <p data-i18n-html="footer_deps_html">
           Las dependencias externas del paquete Python (<code>astropy</code>, <code>numpy</code>, <code>scipy</code>, <code>pandas</code>, <code>typer</code>, <code>PySide6</code>, <code>pyqtgraph</code>) se instalan por separado y conservan sus licencias originales.
         </p>
       </div>
     </div>
   </footer>
 
+  <script src="js/i18n.js"></script>
   <script src="js/spectrum-engine.js"></script>
   <script src="js/spectral-catalog.js"></script>
   <script src="js/plotter.js"></script>

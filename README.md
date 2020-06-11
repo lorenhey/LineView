@@ -1,87 +1,137 @@
 # LineView
 
-[![Deploy LineView to GitHub Pages](https://github.com/lorenhey/LineView/actions/workflows/deploy.yml/badge.svg)](https://github.com/lorenhey/LineView/actions/workflows/deploy.yml)
-[![License: CC0-1.0](https://img.shields.io/badge/License-CC0_1.0-lightgrey.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
-
-**LineView** is a lightweight scientific viewer for astronomical spectra (radio astronomy first, general across frequency, wavelength, and radial velocity). Open a spectrum, inspect its spectral axis, units, Doppler convention, and reference frame, overlay known laboratory transitions, measure a region of interest, and export the results.
-
-Web interface (GitHub Pages): [https://lorenhey.github.io/LineView/](https://lorenhey.github.io/LineView/)
+[Español](#español) · [English](#english)
 
 ---
 
-## Web Viewer
+## Español
 
-The browser application (`index.html`, `css/style.css`, `js/*.js`) runs entirely client-side using plain HTML5, CSS3, SVG, and vanilla JavaScript with no external CDNs or runtime frameworks.
+Visor de escritorio, CLI y biblioteca Python para inspeccionar y medir espectros astronómicos 1D (FITS y CSV/TSV/TXT).
 
-Capabilities:
+### Alcance
 
-- **Open-first tabular loading**: drag and drop or open local 2-column `.csv`, `.tsv`, `.txt`, or `.dat` spectra. Header unit names (e.g., `frequency_mhz`, `flux_jy`) and optional `# SPECSYS:` / `# RESTFRQ:` metadata comments are detected automatically. If no spectral unit can be inferred, the axis is explicitly reported as `UNKNOWN` and can be overridden without silently guessing.
-- **Reproducible synthetic samples**: six explicitly labeled synthetic spectra (`H I 21 cm`, `OH 1665/1667 MHz`, `CO J=1→0`, `M42 Hα/[N II]/[S II]`, `Solar Na I D1/D2`, and `Quasar 3C 273 z=0.1583`) for immediate inspection.
-- **Coordinate conversions and Doppler conventions**: switch between frequency (`Hz`, `kHz`, `MHz`, `GHz`), wavelength (`Å`, `nm`, `µm`, `mm`, `cm`), and radial velocity (`km/s`, `m/s`) under strictly separated `radio`, `optical`, and `relativistic` Doppler conventions. Velocity conversion is refused with an explicit message if no rest frequency is selected.
-- **Reference frame transparency**: displays the declared reference frame or `UNKNOWN` without silently assuming `LSRK`.
-- **Interactive chart and cursor readout**: horizontal drag to select an ROI, mouse-wheel zoom, zoom-to-ROI, reset view, staggered non-overlapping catalog labels, and a dedicated instrument readout strip showing channel index, active coordinate, equivalent frequency, Doppler velocity, intensity, and nearest catalog line.
-- **Measurements and fitting**: non-parametric ROI statistics (peak, minimum, centroid, FWHM, trapezoidal net area, equivalent width, local RMS, radial velocity, velocity dispersion), polynomial baseline estimation (order 0, 1, or 2 masking the ROI), and damped Gauss-Newton (Levenberg-Marquardt) Gaussian fitting for both emission and absorption features.
-- **Export**: download standalone SVG plots and ROI measurement tables in CSV or JSON format.
+- Carga espectros 1D desde archivos FITS (eje espectral WCS y tablas binarias simples) y archivos de texto delimitados (`.csv`, `.tsv`, `.txt`).
+- Convierte ejes espectrales a velocidad radial mediante `SpectralCoord` de Astropy usando convenciones Doppler `radio`, `optical` o `relativistic`.
+- Mide estadísticas sobre regiones seleccionadas: pico, mínimo, centroide ponderado, FWHM no paramétrico, área integrada y RMS.
+- Ajusta líneas base polinomiales y perfiles gaussianos de una componente.
+- Incluye frecuencias de reposo de referencia (H I 21 cm, OH, CO, 13CO) y permite cargar una tabla local de líneas en CSV.
 
----
-
-## Python Package (FITS, Desktop GUI, and CLI)
-
-For FITS 1D spectra with WCS headers, simple binary tables / SDFITS, Astropy `SpectralCoord` velocity conversions, and desktop plotting via PySide6 and pyqtgraph, install the local Python package:
+### Instalación
 
 ```bash
-# Core library and CLI
 pip install .
+```
 
-# With desktop Qt GUI (PySide6 + pyqtgraph)
+Con la interfaz gráfica de escritorio (PySide6 + pyqtgraph):
+
+```bash
 pip install ".[gui]"
 ```
 
-### Usage
+### Uso
+
+#### Interfaz gráfica (GUI)
 
 ```bash
-# Open a FITS or CSV spectrum directly in the desktop GUI
+lineview
 lineview spectrum.fits
+```
 
-# Inspect file metadata and spectral axis summary
+#### Línea de comandos (CLI)
+
+```bash
 lineview inspect spectrum.fits
-
-# Measure statistics over a spectral interval (in the spectrum's axis units)
 lineview measure spectrum.fits 1420.1 1420.7
-
-# Fit a single Gaussian profile over an interval
 lineview fit spectrum.fits 1420.1 1420.7
 ```
 
----
+#### Biblioteca Python
 
-## Doppler Conventions
+```python
+from astropy import units as u
+from lineview.io.reader import read_spectrum
+from lineview.core.measure import measure_region
+from lineview.core.fit import fit_gaussian
 
-With exact speed of light $c = 299\,792.458\text{ km/s}$ and rest frequency $\nu_0$ (wavelength $\lambda_0 = c/\nu_0$):
+s = read_spectrum("spectrum.fits")
+s_vel = s.with_velocity_axis(1420.4057517667 * u.MHz, convention="radio")
+stats = measure_region(s_vel, -50 * u.km / u.s, 50 * u.km / u.s)
+fit = fit_gaussian(s_vel, -50 * u.km / u.s, 50 * u.km / u.s)
+```
 
-- **Radio** (linear in frequency):
-  $$v_{\text{radio}} = c \cdot \frac{\nu_0 - \nu}{\nu_0}$$
-- **Optical** (linear in wavelength):
-  $$v_{\text{opt}} = c \cdot \frac{\lambda - \lambda_0}{\lambda_0} = c \cdot \frac{\nu_0 - \nu}{\nu}$$
-- **Relativistic**:
-  $$v_{\text{rel}} = c \cdot \frac{\nu_0^2 - \nu^2}{\nu_0^2 + \nu^2}$$
-
----
-
-## Testing
+### Tests
 
 ```bash
 pytest
 ```
 
+### Licencia
+
+Dominio público bajo [CC0 1.0 Universal](LICENSE). Las dependencias externas de Python conservan sus propias licencias.
+
 ---
 
-## License — Public Domain (CC0 1.0 Universal)
+## English
 
-All original work in this repository (Python source code, tests, documentation, and the standalone client-side web interface) is dedicated to the public domain under the **CC0 1.0 Universal** Public Domain Dedication. See [LICENSE](LICENSE) for the full legal text and [https://creativecommons.org/publicdomain/zero/1.0/](https://creativecommons.org/publicdomain/zero/1.0/) for the summary.
+Desktop viewer, CLI, and Python library for inspecting and measuring 1D astronomical spectra (FITS and CSV/TSV/TXT).
 
-### Third-Party Dependencies and Reference Data
+### Scope
 
-- **External Python dependencies** (`astropy`, `numpy`, `pandas`, `scipy`, `typer`, and optional `PySide6`, `pyqtgraph`, `pytest`, `pytest-qt`) are installed separately via package managers and remain subject to their respective original licenses.
-- **Web assets**: the web interface uses no third-party CDNs or vendored libraries.
-- **Transition rest frequencies and wavelengths** in the built-in catalog are standard laboratory physical reference values compiled from public spectroscopic databases (NIST ASD, CDMS, JPL), cited by source for metrological traceability.
+- Load 1D spectra from FITS (WCS spectral axis and basic binary tables) and delimited text files (`.csv`, `.tsv`, `.txt`).
+- Convert spectral axes to radial velocity with Astropy `SpectralCoord` using `radio`, `optical`, or `relativistic` Doppler conventions.
+- Measure region statistics: peak, minimum, weighted centroid, non-parametric FWHM, integrated area, and RMS.
+- Fit polynomial baselines and single-component Gaussian profiles.
+- Reference built-in rest frequencies (H I 21 cm, OH, CO, 13CO) or load a local CSV line table.
+
+### Installation
+
+```bash
+pip install .
+```
+
+With the desktop GUI (PySide6 + pyqtgraph):
+
+```bash
+pip install ".[gui]"
+```
+
+### Usage
+
+#### GUI
+
+```bash
+lineview
+lineview spectrum.fits
+```
+
+#### CLI
+
+```bash
+lineview inspect spectrum.fits
+lineview measure spectrum.fits 1420.1 1420.7
+lineview fit spectrum.fits 1420.1 1420.7
+```
+
+#### Python
+
+```python
+from astropy import units as u
+from lineview.io.reader import read_spectrum
+from lineview.core.measure import measure_region
+from lineview.core.fit import fit_gaussian
+
+s = read_spectrum("spectrum.fits")
+s_vel = s.with_velocity_axis(1420.4057517667 * u.MHz, convention="radio")
+stats = measure_region(s_vel, -50 * u.km / u.s, 50 * u.km / u.s)
+fit = fit_gaussian(s_vel, -50 * u.km / u.s, 50 * u.km / u.s)
+```
+
+### Tests
+
+```bash
+pytest
+```
+
+### License
+
+Public domain under [CC0 1.0 Universal](LICENSE). External Python dependencies retain their own licenses.

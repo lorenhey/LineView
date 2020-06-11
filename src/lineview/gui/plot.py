@@ -1,3 +1,7 @@
+"""
+Widget de gráfico espectral con PyQtGraph y cursor sincronizado. / Spectral plot widget using PyQtGraph with synchronized crosshair.
+"""
+
 import pyqtgraph as pg
 from PySide6.QtWidgets import QWidget, QVBoxLayout
 from PySide6.QtCore import Qt, Signal

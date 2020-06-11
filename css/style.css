@@ -198,14 +198,16 @@ a:hover {
 
 /* --- Selector de tema: Sistema / Oscuro / Claro --- */
 
-.theme-switcher {
+.theme-switcher,
+.lang-switcher {
   display: inline-flex;
   border: 1px solid #666666;
   border-radius: 2px;
   overflow: hidden;
 }
 
-.theme-btn {
+.theme-btn,
+.lang-btn {
   background: transparent;
   color: #d4d4d4;
   border: none;
@@ -217,22 +219,26 @@ a:hover {
   cursor: pointer;
 }
 
-.theme-btn:last-child {
+.theme-btn:last-child,
+.lang-btn:last-child {
   border-right: none;
 }
 
-.theme-btn:hover {
+.theme-btn:hover,
+.lang-btn:hover {
   background: #242424;
   color: #ffffff;
 }
 
-.theme-btn[aria-pressed="true"] {
+.theme-btn[aria-pressed="true"],
+.lang-btn[aria-pressed="true"] {
   background: #ffffff;
   color: #000000;
   font-weight: 700;
 }
 
-.theme-btn:focus-visible {
+.theme-btn:focus-visible,
+.lang-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: -2px;
 }

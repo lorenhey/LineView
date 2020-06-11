@@ -134,10 +134,10 @@ const SpectrumEngine = (() => {
   function convertAxis(values, fromUnit, toUnit, restFreqHz = null, doppler = 'radio') {
     if (fromUnit === toUnit) return values.slice();
     if (fromUnit === 'unknown' || toUnit === 'unknown') {
-      throw new Error('Unidad espectral desconocida: asigná una unidad física al archivo antes de convertir el eje.');
+      throw new Error(typeof LineViewI18n !== 'undefined' ? LineViewI18n.t('err_unknown_unit') : 'Unidad espectral desconocida: asigná una unidad física al archivo antes de convertir el eje.');
     }
     if ((isVelocityUnit(fromUnit) || isVelocityUnit(toUnit)) && (!restFreqHz || restFreqHz <= 0)) {
-      throw new Error('Velocity conversion unavailable: no rest frequency selected.');
+      throw new Error(typeof LineViewI18n !== 'undefined' ? LineViewI18n.t('notice_vel_no_rest') : 'Velocity conversion unavailable: no rest frequency selected.');
     }
     const out = new Array(values.length);
     for (let i = 0; i < values.length; i++) {

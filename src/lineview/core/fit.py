@@ -1,3 +1,7 @@
+"""
+Ajuste de perfiles gaussianos 1D con estimación de incertidumbres y residuales. / 1D Gaussian profile fitting with uncertainty and residual estimation.
+"""
+
 import numpy as np
 from astropy import units as u
 from typing import Tuple, List, Optional

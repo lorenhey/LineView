@@ -1,3 +1,7 @@
+"""
+Modelo central de espectro 1D y conversiones de velocidad Doppler con Astropy. / Core 1D spectrum model and Astropy Doppler velocity conversions.
+"""
+
 import numpy as np
 from astropy import units as u
 from astropy.coordinates import SpectralCoord

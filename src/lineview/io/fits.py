@@ -1,3 +1,7 @@
+"""
+Lector de espectros 1D FITS (WCS espectral y tablas binarias simples). / 1D FITS spectrum reader (spectral WCS and basic binary tables).
+"""
+
 from pathlib import Path
 from astropy.io import fits
 from astropy.wcs import WCS

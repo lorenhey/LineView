@@ -3,12 +3,16 @@
  * Open-first spectral viewer: drag & drop CSV/TSV/TXT files or load synthetic
  * reference spectra, inspect axis units, Doppler conventions, reference frame,
  * catalog overlays, ROI measurements, polynomial baseline, Gaussian fit, and export.
+ * Bilingual UI (ES first, EN second) 100% offline via LineViewI18n.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  const t = (key, ...args) => LineViewI18n.t(key, ...args);
+
   // --- Theme Controller: System (default) / Dark / Light ---
   const THEME_STORAGE_KEY = 'lineview-theme';
   const themeButtons = document.querySelectorAll('.theme-btn[data-theme-choice]');
+  const langButtons = document.querySelectorAll('.lang-btn[data-lang-choice]');
   const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
   function readThemePreference() {
@@ -58,6 +62,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const state = {
+    sampleId: null,
+    fileMeta: null,
     sourceName: '',
     isSynthetic: true,
     target: 'UNKNOWN',
@@ -68,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     originalUnit: 'mhz',
     unitOverride: null, // null when using detected/sample unit
     fluxUnit: 'K',
+    fluxUnitIsUnitless: false,
     displayUnit: 'mhz',
     doppler: 'radio',
     restMode: 'catalog', // 'none' | 'catalog' | 'manual' | 'file'
@@ -77,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
     redshift: 0.0,
     showMarkers: true,
     catalogBandFilter: 'all',
-    enabledTransitionIds: new Set(SpectralCatalog.TRANSITIONS.map(t => t.id)),
+    enabledTransitionIds: new Set(SpectralCatalog.TRANSITIONS.map(tr => tr.id)),
 
     currentX: [],
     currentY: [],
@@ -177,35 +184,60 @@ document.addEventListener('DOMContentLoaded', () => {
     return val.toFixed(decimals);
   }
 
+  function currentFluxUnitLabel() {
+    if (state.isSynthetic && state.sampleId) {
+      const s = SpectralCatalog.SAMPLE_SPECTRA.find(item => item.id === state.sampleId);
+      if (s) return SpectralCatalog.localized(s, 'fluxUnit');
+    }
+    if (state.fluxUnitIsUnitless) return t('unitless');
+    return state.fluxUnit || t('unitless');
+  }
+
+  function currentRestSourceLabel() {
+    if (state.restMode === 'none') return t('rest_none_label');
+    if (state.restMode === 'catalog' && state.restLineId) {
+      const tr = SpectralCatalog.findById(state.restLineId);
+      if (tr) return `${t('rest_catalog_prefix')}: ${tr.name} (${tr.source})`;
+    }
+    if (state.restMode === 'file') return t('rest_file_label');
+    if (state.restMode === 'manual') {
+      return state.restFreqHz ? t('rest_user_label') : t('rest_invalid_label');
+    }
+    return state.restSourceLabel || t('rest_none_label');
+  }
+
   // --- Initialize Selects & Catalog Table ---
 
   function populateSampleSelect() {
+    const prev = el.sampleSelect.value;
     el.sampleSelect.innerHTML = '';
     SpectralCatalog.SAMPLE_SPECTRA.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
-      opt.textContent = s.name;
+      opt.textContent = SpectralCatalog.localized(s, 'name');
       el.sampleSelect.appendChild(opt);
     });
+    if (prev) el.sampleSelect.value = prev;
   }
 
   function populateRestSelect() {
+    const prev = el.restSelect.value;
     el.restSelect.innerHTML = '';
 
     const optNone = document.createElement('option');
     optNone.value = '__none__';
-    optNone.textContent = 'Ninguna (sin frecuencia de reposo)';
+    optNone.textContent = t('rest_none_opt');
     el.restSelect.appendChild(optNone);
 
     const optManual = document.createElement('option');
     optManual.value = '__manual__';
-    optManual.textContent = 'Valor manual en MHz...';
+    optManual.textContent = t('rest_manual_opt');
     el.restSelect.appendChild(optManual);
 
     const grpRadio = document.createElement('optgroup');
-    grpRadio.label = 'Radio / milimétricas';
+    grpRadio.label = t('rest_grp_radio');
     const grpOptical = document.createElement('optgroup');
-    grpOptical.label = 'Óptico / UV';
+    grpOptical.label = t('rest_grp_optical');
 
     SpectralCatalog.TRANSITIONS.forEach(tr => {
       const opt = document.createElement('option');
@@ -221,6 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     el.restSelect.appendChild(grpRadio);
     el.restSelect.appendChild(grpOptical);
+    if (prev) el.restSelect.value = prev;
   }
 
   function buildCatalogTable() {
@@ -235,19 +268,22 @@ document.addEventListener('DOMContentLoaded', () => {
       const waveStr = tr.band === 'radio'
         ? (tr.restWaveAngstrom >= 1e8 ? `${(tr.restWaveAngstrom / 1e8).toFixed(3)} cm` : `${(tr.restWaveAngstrom / 1e7).toFixed(3)} mm`)
         : `${tr.restWaveAngstrom.toFixed(2)} Å`;
+      const bandLabel = tr.band === 'radio' ? t('cat_band_radio') : t('cat_band_optical');
+      const typeLabel = SpectralCatalog.localized(tr, 'type');
+      const notesLabel = SpectralCatalog.localized(tr, 'notes');
 
       row.innerHTML = `
         <td class="col-check">
-          <input type="checkbox" class="cat-toggle" data-id="${tr.id}" aria-label="Mostrar ${tr.name}" ${checked}>
+          <input type="checkbox" class="cat-toggle" data-id="${tr.id}" aria-label="${tr.name}" ${checked}>
         </td>
         <td><strong>${tr.species}</strong> ${tr.transition}</td>
         <td class="num">${freqStr}</td>
         <td class="num">${waveStr}</td>
-        <td>${tr.band === 'radio' ? 'Radio/mm' : 'Óptico'} · ${tr.type}</td>
+        <td>${bandLabel} · ${typeLabel}</td>
         <td>${tr.source}</td>
-        <td class="col-notes">${tr.notes}</td>
+        <td class="col-notes">${notesLabel}</td>
         <td class="col-action">
-          <button type="button" class="btn-small btn-use-rest" data-id="${tr.id}">Usar reposo</button>
+          <button type="button" class="btn-small btn-use-rest" data-id="${tr.id}">${t('btn_use_rest')}</button>
         </td>
       `;
 
@@ -280,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.restMode = 'none';
     state.restLineId = null;
     state.restFreqHz = null;
-    state.restSourceLabel = 'Ninguna';
+    state.restSourceLabel = currentRestSourceLabel();
     el.restSelect.value = '__none__';
     el.manualRestWrap.hidden = true;
     refreshAfterAxisChange();
@@ -295,20 +331,9 @@ document.addEventListener('DOMContentLoaded', () => {
     state.restMode = 'catalog';
     state.restLineId = tr.id;
     state.restFreqHz = tr.restFreqHz;
-    state.restSourceLabel = `catálogo: ${tr.name} (${tr.source})`;
+    state.restSourceLabel = currentRestSourceLabel();
     el.restSelect.value = tr.id;
     el.manualRestWrap.hidden = true;
-    refreshAfterAxisChange();
-  }
-
-  function setRestFromFile(freqHz, label = 'file metadata') {
-    state.restMode = 'file';
-    state.restLineId = null;
-    state.restFreqHz = freqHz;
-    state.restSourceLabel = label;
-    el.restSelect.value = '__manual__';
-    el.manualRestWrap.hidden = false;
-    el.manualRestInput.value = (freqHz / 1e6).toFixed(6);
     refreshAfterAxisChange();
   }
 
@@ -316,30 +341,33 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!Number.isFinite(freqMHz) || freqMHz <= 0) {
       state.restMode = 'none';
       state.restFreqHz = null;
-      state.restSourceLabel = 'valor manual inválido';
+      state.restSourceLabel = t('rest_invalid_label');
     } else {
       state.restMode = 'manual';
       state.restLineId = null;
       state.restFreqHz = freqMHz * 1e6;
-      state.restSourceLabel = 'ingresado por el usuario';
+      state.restSourceLabel = currentRestSourceLabel();
     }
     refreshAfterAxisChange();
   }
 
   function updateRestDisplay() {
+    state.restSourceLabel = currentRestSourceLabel();
     if (state.restFreqHz && state.restFreqHz > 0) {
       const fStr = SpectrumEngine.formatFreqHz(state.restFreqHz);
       const waveA = (SpectrumEngine.C_M_S / state.restFreqHz) * 1e10;
       const wStr = waveA < 1e5 ? `${waveA.toFixed(2)} Å` : `${(waveA / 1e8).toFixed(3)} cm`;
-      el.restSourceDisplay.textContent = `Reposo: ${fStr} (${wStr}) · Origen: ${state.restSourceLabel}`;
+      el.restSourceDisplay.textContent = t('rest_display_fmt', fStr, wStr, state.restSourceLabel);
     } else {
-      el.restSourceDisplay.textContent = 'Reposo: NO DEFINIDA · Origen: ninguno';
+      el.restSourceDisplay.textContent = t('rest_display_none');
     }
   }
 
   // --- Spectrum Loading & Axis Transformation ---
 
   function loadSpectrumRecord(rec) {
+    state.sampleId = rec.sampleId || null;
+    state.fileMeta = rec.fileMeta || null;
     state.sourceName = rec.sourceName;
     state.isSynthetic = Boolean(rec.isSynthetic);
     state.target = rec.target || 'UNKNOWN';
@@ -349,7 +377,8 @@ document.addEventListener('DOMContentLoaded', () => {
     state.rawY = rec.y.slice();
     state.originalUnit = rec.unit || 'unknown';
     state.unitOverride = null;
-    state.fluxUnit = rec.fluxUnit || 'sin unidad';
+    state.fluxUnitIsUnitless = !rec.fluxUnit || rec.fluxUnit === 'sin unidad' || rec.fluxUnit === 'unitless';
+    state.fluxUnit = state.fluxUnitIsUnitless ? t('unitless') : rec.fluxUnit;
     state.displayUnit = state.originalUnit;
     state.doppler = rec.defaultDoppler || 'radio';
     state.continuum = null;
@@ -368,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.restMode = 'file';
       state.restLineId = null;
       state.restFreqHz = rec.fileRestFreqHz;
-      state.restSourceLabel = 'metadatos del archivo';
+      state.restSourceLabel = currentRestSourceLabel();
       el.restSelect.value = '__manual__';
       el.manualRestWrap.hidden = false;
       el.manualRestInput.value = (rec.fileRestFreqHz / 1e6).toFixed(6);
@@ -378,7 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.restMode = 'catalog';
         state.restLineId = tr.id;
         state.restFreqHz = tr.restFreqHz;
-        state.restSourceLabel = `catálogo: ${tr.name} (${tr.source})`;
+        state.restSourceLabel = currentRestSourceLabel();
         el.restSelect.value = tr.id;
         el.manualRestWrap.hidden = true;
       }
@@ -386,19 +415,16 @@ document.addEventListener('DOMContentLoaded', () => {
       state.restMode = 'none';
       state.restLineId = null;
       state.restFreqHz = null;
-      state.restSourceLabel = 'Ninguna';
+      state.restSourceLabel = currentRestSourceLabel();
       el.restSelect.value = '__none__';
       el.manualRestWrap.hidden = true;
     }
 
-    // Unit override section: visible whenever raw unit is UNKNOWN or user wants to override uploaded file
     el.unitOverrideSelect.value = state.originalUnit;
     el.unitOverrideWrap.hidden = state.isSynthetic;
     showNotice(
       el.unitOverrideNotice,
-      state.originalUnit === 'unknown'
-        ? 'Unidad espectral UNKNOWN: asigná la unidad del archivo arriba para habilitar conversiones físicas.'
-        : ''
+      state.originalUnit === 'unknown' ? t('notice_unknown_override') : ''
     );
 
     recomputeDisplayAxis(rec.defaultRoi || null);
@@ -419,8 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.displayUnit = rawUnit;
       }
       if (SpectrumEngine.isVelocityUnit(state.displayUnit) && (!state.restFreqHz || state.restFreqHz <= 0)) {
-        showNotice(el.axisNotice, 'Velocity conversion unavailable: no rest frequency selected.');
-        // Keep displaying in rawUnit rather than inventing a rest frequency
+        showNotice(el.axisNotice, t('notice_vel_no_rest'));
         state.displayUnit = rawUnit;
         el.displayUnitSelect.value = rawUnit;
       }
@@ -447,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.continuum = null;
     state.continuumInfo = null;
     state.fitResult = null;
-    if (el.baselineStatus) el.baselineStatus.textContent = 'Sin continuo ajustado.';
+    if (el.baselineStatus) el.baselineStatus.textContent = t('baseline_none');
     if (el.fitResultsSection) el.fitResultsSection.hidden = true;
 
     updateMetadataBar();
@@ -456,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     Plotter.setData(state.currentX, state.currentY, {
       unit: state.displayUnit,
-      fluxUnit: state.fluxUnit,
+      fluxUnit: currentFluxUnitLabel(),
       restFreqHz: state.restFreqHz,
       doppler: state.doppler,
       frame: state.frame,
@@ -465,7 +490,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateMarkersOnPlot();
 
-    // Set ROI (preferred or centered around strongest deviation)
     if (preferredRoiInCurrentUnit) {
       state.roi = preferredRoiInCurrentUnit;
       Plotter.setROI(state.roi);
@@ -505,12 +529,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function refreshAfterAxisChange() {
-    // Try to map current ROI to the new axis so user doesn't lose selection
     const prevRoi = state.roi;
     const prevUnit = state.displayUnit;
     recomputeDisplayAxis(null);
     if (prevRoi && prevUnit !== 'unknown' && state.displayUnit !== 'unknown') {
-      // If unit didn't change (e.g., only rest frequency changed while in MHz), restore ROI
       if (prevUnit === state.displayUnit) {
         state.roi = prevRoi;
         Plotter.setROI(state.roi);
@@ -519,17 +541,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function syncLocalizedSampleMeta() {
+    if (state.isSynthetic && state.sampleId) {
+      const s = SpectralCatalog.SAMPLE_SPECTRA.find(item => item.id === state.sampleId);
+      if (s) {
+        state.sourceName = SpectralCatalog.localized(s, 'name');
+        state.target = SpectralCatalog.localized(s, 'target');
+        state.frame = SpectralCatalog.localized(s, 'frame');
+        state.fluxUnit = SpectralCatalog.localized(s, 'fluxUnit');
+        state.description = SpectralCatalog.localized(s, 'description');
+      }
+    } else if (state.fileMeta) {
+      state.description = t(
+        'file_desc_fmt',
+        state.fileMeta.name,
+        state.fileMeta.count,
+        state.fileMeta.xCol,
+        state.fileMeta.yCol,
+        state.fileMeta.unknown
+      );
+      if (state.fluxUnitIsUnitless) {
+        state.fluxUnit = t('unitless');
+      }
+    }
+  }
+
   function updateMetadataBar() {
+    syncLocalizedSampleMeta();
     el.metaSource.textContent = state.isSynthetic
       ? state.sourceName
-      : `${state.sourceName} (archivo local)`;
-    el.metaChannels.textContent = `${state.rawX.length} canales`;
+      : `${state.sourceName} (${t('local_file_tag')})`;
+    el.metaChannels.textContent = `${state.rawX.length} ${t('channels_suffix')}`;
     if (state.unitOverride && state.unitOverride !== state.originalUnit) {
-      el.metaUnitStatus.textContent = `${SpectrumEngine.unitLabel(state.unitOverride)} (override usuario; original: ${SpectrumEngine.unitLabel(state.originalUnit)})`;
+      el.metaUnitStatus.textContent = t(
+        'unit_override_fmt',
+        SpectrumEngine.unitLabel(state.unitOverride),
+        SpectrumEngine.unitLabel(state.originalUnit)
+      );
     } else {
       el.metaUnitStatus.textContent = state.originalUnit === 'unknown'
-        ? 'UNKNOWN (asignar en panel)'
-        : `${SpectrumEngine.unitLabel(state.originalUnit)} (origen)`;
+        ? t('unit_unknown_assign')
+        : t('unit_origin_fmt', SpectrumEngine.unitLabel(state.originalUnit));
     }
     el.metaFrame.textContent = state.frame;
     el.metaDesc.textContent = state.description;
@@ -539,20 +591,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const meta = SpectrumEngine.unitMeta(state.displayUnit);
     const parts = [];
     if (state.displayUnit === 'unknown') {
-      parts.push('Eje: Coordenada sin unidad [UNKNOWN]');
+      parts.push(t('axis_unknown_decl'));
     } else if (SpectrumEngine.isVelocityUnit(state.displayUnit)) {
-      parts.push(`Eje: Velocidad radial [${meta.label}]`);
-      parts.push(`Convención: ${state.doppler}`);
-      parts.push(`Reposo: ${state.restFreqHz ? SpectrumEngine.formatFreqHz(state.restFreqHz) : 'NONE'}`);
+      parts.push(t('axis_vel_decl', meta.label));
+      parts.push(t('axis_conv_decl', state.doppler));
+      parts.push(t('axis_rest_decl', state.restFreqHz ? SpectrumEngine.formatFreqHz(state.restFreqHz) : 'NONE'));
     } else {
-      parts.push(`Eje: ${meta.axisName} [${meta.label}]`);
+      parts.push(t('axis_generic_decl', meta.axisName, meta.label));
       if (state.restFreqHz) {
-        parts.push(`Reposo: ${SpectrumEngine.formatFreqHz(state.restFreqHz)} (${state.doppler})`);
+        parts.push(t('axis_rest_decl', `${SpectrumEngine.formatFreqHz(state.restFreqHz)} (${state.doppler})`));
       } else {
-        parts.push('Reposo: NONE');
+        parts.push(t('axis_rest_decl', 'NONE'));
       }
     }
-    parts.push(`Frame: ${state.frame}`);
+    parts.push(t('axis_frame_decl', state.frame));
     el.axisDeclaration.textContent = parts.join('  |  ');
   }
 
@@ -576,7 +628,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const uMeta = SpectrumEngine.unitMeta(state.displayUnit);
     el.readoutChannel.textContent = `#${pt.channel}`;
     el.readoutX.textContent = `${formatNum(pt.x, uMeta.decimals)} ${uMeta.label}`;
-    el.readoutY.textContent = `${formatNum(pt.y, 4)} ${state.fluxUnit}`;
+    el.readoutY.textContent = `${formatNum(pt.y, 4)} ${currentFluxUnitLabel()}`;
 
     if (state.displayUnit === 'unknown') {
       el.readoutFreq.textContent = 'UNKNOWN';
@@ -597,10 +649,9 @@ document.addEventListener('DOMContentLoaded', () => {
         el.readoutVel.textContent = '—';
       }
     } else {
-      el.readoutVel.textContent = 'sin reposo';
+      el.readoutVel.textContent = t('ro_no_rest');
     }
 
-    // Nearest visible catalog line
     if (state.visibleLines.length > 0) {
       let best = null;
       let bestDist = Infinity;
@@ -619,7 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
         el.readoutNearest.textContent = '—';
       }
     } else {
-      el.readoutNearest.textContent = 'ninguna en banda';
+      el.readoutNearest.textContent = t('ro_none_in_band');
     }
   }
 
@@ -639,7 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (!m) {
-      clearMeasurements('La región seleccionada contiene menos de 3 canales.');
+      clearMeasurements(t('roi_too_few'));
       return;
     }
 
@@ -647,78 +698,79 @@ document.addEventListener('DOMContentLoaded', () => {
     const uMeta = SpectrumEngine.unitMeta(state.displayUnit);
     const dec = uMeta.decimals;
     const uLbl = uMeta.label;
-    const fLbl = state.fluxUnit;
+    const fLbl = currentFluxUnitLabel();
     const areaUnit = state.displayUnit === 'unknown' ? fLbl : `${fLbl}·${uLbl}`;
 
     const velRow = m.radialVelocityKmS !== null
       ? `<tr>
-          <td>Velocidad radial Doppler (convención ${state.doppler})</td>
+          <td>${t('m_vel_doppler', state.doppler)}</td>
           <td class="num">${m.radialVelocityKmS >= 0 ? '+' : ''}${m.radialVelocityKmS.toFixed(2)} km/s</td>
         </tr>
         <tr>
-          <td>Ancho en velocidad (FWHM<sub>v</sub> / σ<sub>v</sub>)</td>
+          <td>${t('m_vel_width_html')}</td>
           <td class="num">${m.fwhmKmS.toFixed(2)} / ${m.velocityDispersionKmS.toFixed(2)} km/s</td>
         </tr>`
       : `<tr>
-          <td>Velocidad radial Doppler</td>
-          <td class="num muted">${state.displayUnit === 'unknown' ? 'No disponible (unidad UNKNOWN)' : 'No disponible (sin línea de reposo)'}</td>
+          <td>${t('m_vel_label')}</td>
+          <td class="num muted">${state.displayUnit === 'unknown' ? t('m_vel_na_unknown') : t('m_vel_na_rest')}</td>
         </tr>`;
 
     const ewText = m.equivalentWidth !== null
       ? `${formatNum(m.equivalentWidth, dec)} ${uLbl}`
-      : 'No aplicable (continuo ≤ 0)';
+      : t('m_ew_na');
 
     el.measurementsBody.innerHTML = `
       <tr>
-        <td>Intervalo ROI y muestras</td>
+        <td>${t('m_roi_interval')}</td>
         <td class="num">[${formatNum(m.xMin, dec)}, ${formatNum(m.xMax, dec)}] ${uLbl} (${m.numPoints} ch)</td>
       </tr>
       <tr>
-        <td>Tipo de rasgo detectado</td>
-        <td class="num">${m.featureType === 'absorption' ? 'Absorción (mínimo respecto del continuo)' : 'Emisión (pico respecto del continuo)'}</td>
+        <td>${t('m_feature_type')}</td>
+        <td class="num">${m.featureType === 'absorption' ? t('m_absorption') : t('m_emission')}</td>
       </tr>
       <tr>
-        <td>Pico máximo (valor @ posición)</td>
+        <td>${t('m_peak')}</td>
         <td class="num">${formatNum(m.peakFlux, 4)} ${fLbl} @ ${formatNum(m.peakX, dec)} ${uLbl}</td>
       </tr>
       <tr>
-        <td>Mínimo (valor @ posición)</td>
+        <td>${t('m_min')}</td>
         <td class="num">${formatNum(m.minFlux, 4)} ${fLbl} @ ${formatNum(m.minX, dec)} ${uLbl}</td>
       </tr>
       <tr>
-        <td>Centroide ponderado</td>
+        <td>${t('m_centroid')}</td>
         <td class="num"><strong>${formatNum(m.centroid, dec)} ${uLbl}</strong></td>
       </tr>
       <tr>
-        <td>FWHM (no paramétrico)</td>
+        <td>${t('m_fwhm')}</td>
         <td class="num">${formatNum(m.fwhm, dec)} ${uLbl}</td>
       </tr>
       <tr>
-        <td>Área integrada neta (trapecio)</td>
+        <td>${t('m_area')}</td>
         <td class="num">${formatNum(m.integratedFlux, 4)} ${areaUnit}</td>
       </tr>
       <tr>
-        <td>Ancho equivalente (W)</td>
+        <td>${t('m_ew')}</td>
         <td class="num">${ewText}</td>
       </tr>
       <tr>
-        <td>RMS local en ROI</td>
+        <td>${t('m_rms')}</td>
         <td class="num">${formatNum(m.rms, 4)} ${fLbl}</td>
       </tr>
       ${velRow}
     `;
   }
 
-  function clearMeasurements(msg = 'Arrastrá horizontalmente sobre el espectro para definir una región de medición (ROI).') {
+  function clearMeasurements(msg) {
     state.lastMeasurement = null;
-    el.measurementsBody.innerHTML = `<tr><td colspan="2" class="muted">${msg}</td></tr>`;
+    const text = msg || t('roi_drag_prompt');
+    el.measurementsBody.innerHTML = `<tr><td colspan="2" class="muted">${text}</td></tr>`;
   }
 
   function renderFitResults(fit) {
     const uMeta = SpectrumEngine.unitMeta(state.displayUnit);
     const dec = uMeta.decimals;
     const uLbl = uMeta.label;
-    const fLbl = state.fluxUnit;
+    const fLbl = currentFluxUnitLabel();
     const areaUnit = state.displayUnit === 'unknown' ? fLbl : `${fLbl}·${uLbl}`;
 
     let fitVelRow = '';
@@ -728,7 +780,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (Number.isFinite(vCen)) {
         fitVelRow = `
           <tr>
-            <td>Velocidad del centroide ajustado (${state.doppler})</td>
+            <td>${t('f_vel_cen', state.doppler)}</td>
             <td class="num">${vCen >= 0 ? '+' : ''}${vCen.toFixed(2)} km/s</td>
           </tr>
         `;
@@ -737,31 +789,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     el.fitResultsBody.innerHTML = `
       <tr>
-        <td>Base local (y<sub>0</sub>)</td>
+        <td>${t('f_baseline_html')}</td>
         <td class="num">${formatNum(fit.baseline, 4)} ${fLbl}</td>
       </tr>
       <tr>
-        <td>Amplitud (A)</td>
+        <td>${t('f_amp')}</td>
         <td class="num">${formatNum(fit.amplitude, 4)} ${fLbl}</td>
       </tr>
       <tr>
-        <td>Centroide (μ)</td>
+        <td>${t('f_cen')}</td>
         <td class="num"><strong>${formatNum(fit.centroid, dec)} ${uLbl}</strong></td>
       </tr>
       <tr>
-        <td>Dispersión (σ)</td>
+        <td>${t('f_sigma')}</td>
         <td class="num">${formatNum(fit.sigma, dec)} ${uLbl}</td>
       </tr>
       <tr>
-        <td>FWHM (2.35482 · σ)</td>
+        <td>${t('f_fwhm')}</td>
         <td class="num">${formatNum(fit.fwhm, dec)} ${uLbl}</td>
       </tr>
       <tr>
-        <td>Área analítica (A · σ · √2π)</td>
+        <td>${t('f_area')}</td>
         <td class="num">${formatNum(fit.area, 4)} ${areaUnit}</td>
       </tr>
       <tr>
-        <td>Bondad de ajuste (R²) / RMS residual</td>
+        <td>${t('f_gof')}</td>
         <td class="num">${(fit.rSquared * 100).toFixed(2)}% / ${formatNum(fit.residualRms, 4)} ${fLbl}</td>
       </tr>
       ${fitVelRow}
@@ -769,11 +821,51 @@ document.addEventListener('DOMContentLoaded', () => {
     el.fitResultsSection.hidden = false;
   }
 
+  // --- Language Switcher (ES first / EN second) ---
+
+  function applyLanguage(lang, persist = true) {
+    const active = LineViewI18n.setLang(lang, persist);
+    langButtons.forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-lang-choice') === active ? 'true' : 'false');
+    });
+    LineViewI18n.applyStaticDom();
+    populateSampleSelect();
+    populateRestSelect();
+    buildCatalogTable();
+    if (state.rawX.length > 0) {
+      updateMetadataBar();
+      updateRestDisplay();
+      updateAxisDeclaration();
+      if (state.continuumInfo) {
+        el.baselineStatus.textContent = t(
+          'baseline_fitted',
+          state.continuumInfo.order,
+          state.continuumInfo.unmaskedPoints,
+          formatNum(state.continuumInfo.baselineRms, 4),
+          currentFluxUnitLabel()
+        );
+      } else {
+        el.baselineStatus.textContent = t('baseline_none');
+      }
+      if (!state.isSynthetic && state.originalUnit === 'unknown' && !state.unitOverride) {
+        showNotice(el.unitOverrideNotice, t('notice_unknown_override'));
+      }
+      Plotter.setFluxUnit(currentFluxUnitLabel(), state.frame);
+      updateMeasurements();
+      if (state.fitResult) renderFitResults(state.fitResult);
+    }
+  }
+
+  langButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyLanguage(btn.getAttribute('data-lang-choice'), true);
+    });
+  });
+
   // --- CSV / TSV / TXT File Parser ---
 
   function detectSpectralUnitFromHeader(colName) {
     const s = colName.toLowerCase();
-    // Order matters: check longer/specific tokens before shorter ones (ghz/mhz/khz before hz; km/s before m/s; mm/cm/nm/um before m)
     const rules = [
       { re: /\bghz\b|_ghz|\[ghz\]|\(ghz\)/, unit: 'ghz' },
       { re: /\bmhz\b|_mhz|\[mhz\]|\(mhz\)/, unit: 'mhz' },
@@ -801,7 +893,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (/\bk\b|_k$|\[k\]|\(k\)|ta\*|tmb|tb/.test(s)) return 'K';
     if (/dbm/.test(s)) return 'dBm';
     if (/adu|counts/.test(s)) return 'counts';
-    return 'sin unidad';
+    return '';
   }
 
   function parseUploadedFile(file) {
@@ -821,7 +913,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const raw = lines[i].trim();
         if (!raw) continue;
 
-        // Parse optional metadata comments like "# SPECSYS: LSRK" or "# RESTFRQ: 1420405751.77"
         if (raw.startsWith('#') || raw.startsWith(';')) {
           const cleanComment = raw.replace(/^[#;]+\s*/, '');
           const specsysMatch = cleanComment.match(/^SPECSYS\s*[:=]\s*([A-Za-z0-9_\-]+)/i);
@@ -834,7 +925,6 @@ document.addEventListener('DOMContentLoaded', () => {
           const targetMatch = cleanComment.match(/^(?:OBJECT|TARGET)\s*[:=]\s*(.+)$/i);
           if (targetMatch) fileTarget = targetMatch[1].trim();
 
-          // Could also be commented header row "# frequency_mhz, flux_jy"
           if (!headerTokens && parsedX.length === 0 && !specsysMatch && !restMatch && !targetMatch) {
             const candidate = cleanComment.split(/[,\t;]+/).map(s => s.trim()).filter(Boolean);
             if (candidate.length >= 2 && isNaN(parseFloat(candidate[0]))) {
@@ -864,16 +954,24 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (parsedX.length < 5) {
-        showNotice(el.axisNotice, `No se pudieron leer al menos 5 filas numéricas (X, Y) en "${file.name}".`);
+        showNotice(el.axisNotice, t('file_err_rows', file.name));
         return;
       }
 
       const xColName = headerTokens ? headerTokens[0] : 'col_0';
       const yColName = headerTokens ? headerTokens[1] : 'col_1';
       const detectedUnit = headerTokens ? detectSpectralUnitFromHeader(xColName) : 'unknown';
-      const detectedFlux = headerTokens ? detectFluxUnitFromHeader(yColName) : 'sin unidad';
+      const detectedFlux = headerTokens ? detectFluxUnitFromHeader(yColName) : '';
 
       loadSpectrumRecord({
+        sampleId: null,
+        fileMeta: {
+          name: file.name,
+          count: parsedX.length,
+          xCol: xColName,
+          yCol: yColName,
+          unknown: detectedUnit === 'unknown'
+        },
         sourceName: file.name,
         isSynthetic: false,
         target: fileTarget,
@@ -882,9 +980,8 @@ document.addEventListener('DOMContentLoaded', () => {
         frame: fileFrame,
         defaultDoppler: (detectedUnit === 'hz' || detectedUnit === 'khz' || detectedUnit === 'mhz' || detectedUnit === 'ghz') ? 'radio' : 'optical',
         fileRestFreqHz,
-        restTransitionId: null, // Never silently invent a rest frequency for a user file
-        description: `Archivo local "${file.name}" (${parsedX.length} canales). Columnas detectadas: X="${xColName}", Y="${yColName}".`
-          + (detectedUnit === 'unknown' ? ' Sin unidad espectral reconocible en encabezado.' : ''),
+        restTransitionId: null,
+        description: t('file_desc_fmt', file.name, parsedX.length, xColName, yColName, detectedUnit === 'unknown'),
         x: parsedX,
         y: parsedY
       });
@@ -908,7 +1005,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function buildExportPayload() {
     return {
-      tool: 'LineView v2.0.0',
+      tool: 'LineView v1.3.0',
       source: state.sourceName,
       synthetic: state.isSynthetic,
       axis: {
@@ -920,7 +1017,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rest_source: state.restSourceLabel,
         reference_frame: state.frame
       },
-      flux_unit: state.fluxUnit,
+      flux_unit: currentFluxUnitLabel(),
       roi_measurement: state.lastMeasurement,
       gaussian_fit: state.fitResult ? {
         baseline: state.fitResult.baseline,
@@ -949,17 +1046,14 @@ document.addEventListener('DOMContentLoaded', () => {
       state.visibleLines = lines;
       if (el.visibleLinesCount) {
         el.visibleLinesCount.textContent = state.displayUnit === 'unknown'
-          ? 'Marcadores desactivados (unidad UNKNOWN).'
-          : `${lines.length} línea(s) del catálogo dentro de la ventana actual.`;
+          ? t('markers_disabled_unknown')
+          : t('markers_visible_count', lines.length);
       }
     }
   });
 
   applyThemePreference(readThemePreference(), false);
-
-  populateSampleSelect();
-  populateRestSelect();
-  buildCatalogTable();
+  applyLanguage(LineViewI18n.readSavedLang(), false);
 
   el.btnOpenFile.addEventListener('click', () => el.fileInput.click());
   el.fileInput.addEventListener('change', () => {
@@ -992,16 +1086,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const sample = SpectralCatalog.SAMPLE_SPECTRA.find(s => s.id === el.sampleSelect.value);
     if (!sample) return;
     loadSpectrumRecord({
-      sourceName: sample.name,
+      sampleId: sample.id,
+      fileMeta: null,
+      sourceName: SpectralCatalog.localized(sample, 'name'),
       isSynthetic: true,
-      target: sample.target,
+      target: SpectralCatalog.localized(sample, 'target'),
       unit: sample.unit,
-      fluxUnit: sample.fluxUnit,
-      frame: sample.frame,
+      fluxUnit: SpectralCatalog.localized(sample, 'fluxUnit'),
+      frame: SpectralCatalog.localized(sample, 'frame'),
       defaultDoppler: sample.defaultDoppler,
       restTransitionId: sample.restTransitionId,
       defaultRoi: sample.defaultRoi,
-      description: sample.description,
+      description: SpectralCatalog.localized(sample, 'description'),
       x: sample.x,
       y: sample.y
     });
@@ -1024,17 +1120,16 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (effectiveRawUnit() === 'unknown') {
-      showNotice(el.axisNotice, 'Unidad espectral UNKNOWN: asigná primero la unidad de origen del archivo.');
+      showNotice(el.axisNotice, t('notice_unknown_convert'));
       el.displayUnitSelect.value = 'unknown';
       return;
     }
     if (SpectrumEngine.isVelocityUnit(targetUnit) && (!state.restFreqHz || state.restFreqHz <= 0)) {
-      showNotice(el.axisNotice, 'Velocity conversion unavailable: no rest frequency selected.');
+      showNotice(el.axisNotice, t('notice_vel_no_rest'));
       el.displayUnitSelect.value = state.displayUnit;
       return;
     }
 
-    // Transform current ROI to target unit when possible
     let mappedRoi = null;
     if (state.roi) {
       const a = SpectrumEngine.convertSingle(state.roi[0], state.displayUnit, targetUnit, state.restFreqHz, state.doppler);
@@ -1101,13 +1196,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const mask = state.roi ? [state.roi] : [];
     const res = SpectrumEngine.fitContinuum(state.currentX, state.currentY, order, mask);
     if (!res) {
-      el.baselineStatus.textContent = 'Insuficientes puntos fuera del ROI para ajustar ese grado polinomial.';
+      el.baselineStatus.textContent = t('baseline_insufficient');
       return;
     }
     state.continuum = res.continuum;
     state.continuumInfo = res;
     Plotter.setContinuum(res.continuum);
-    el.baselineStatus.textContent = `Polinomio grado ${order} (${res.unmaskedPoints} ch fuera de ROI) · RMS fondo: ${formatNum(res.baselineRms, 4)} ${state.fluxUnit}`;
+    el.baselineStatus.textContent = t('baseline_fitted', order, res.unmaskedPoints, formatNum(res.baselineRms, 4), currentFluxUnitLabel());
     updateMeasurements();
   });
 
@@ -1115,14 +1210,14 @@ document.addEventListener('DOMContentLoaded', () => {
     state.continuum = null;
     state.continuumInfo = null;
     Plotter.setContinuum(null);
-    el.baselineStatus.textContent = 'Sin continuo ajustado.';
+    el.baselineStatus.textContent = t('baseline_none');
     updateMeasurements();
   });
 
   el.btnFitGaussian.addEventListener('click', () => {
     showNotice(el.fitNotice, '');
     if (!state.roi) {
-      showNotice(el.fitNotice, 'Seleccioná primero un intervalo (ROI) arrastrando sobre el gráfico.');
+      showNotice(el.fitNotice, t('fit_need_roi'));
       return;
     }
     const fitRes = SpectrumEngine.fitGaussianProfile(
@@ -1133,7 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.continuum
     );
     if (!fitRes) {
-      showNotice(el.fitNotice, 'El ajuste gaussiano requiere al menos 5 canales con señal definida dentro del ROI.');
+      showNotice(el.fitNotice, t('fit_need_pts'));
       return;
     }
     state.fitResult = fitRes;
@@ -1199,6 +1294,7 @@ document.addEventListener('DOMContentLoaded', () => {
   el.btnExportCsv.addEventListener('click', () => {
     if (!state.lastMeasurement) return;
     const m = state.lastMeasurement;
+    const fLbl = currentFluxUnitLabel();
     const rows = [
       ['parameter', 'value', 'unit'],
       ['source', state.sourceName, ''],
@@ -1209,13 +1305,13 @@ document.addEventListener('DOMContentLoaded', () => {
       ['roi_min', m.xMin, state.displayUnit],
       ['roi_max', m.xMax, state.displayUnit],
       ['channels', m.numPoints, 'count'],
-      ['peak_flux', m.peakFlux, state.fluxUnit],
+      ['peak_flux', m.peakFlux, fLbl],
       ['peak_position', m.peakX, state.displayUnit],
       ['centroid', m.centroid, state.displayUnit],
       ['fwhm', m.fwhm, state.displayUnit],
-      ['integrated_flux', m.integratedFlux, `${state.fluxUnit}*${state.displayUnit}`],
+      ['integrated_flux', m.integratedFlux, `${fLbl}*${state.displayUnit}`],
       ['equivalent_width', m.equivalentWidth !== null ? m.equivalentWidth : '', state.displayUnit],
-      ['rms', m.rms, state.fluxUnit],
+      ['rms', m.rms, fLbl],
       ['radial_velocity_kms', m.radialVelocityKmS !== null ? m.radialVelocityKmS : '', 'km/s'],
       ['velocity_dispersion_kms', m.velocityDispersionKmS !== null ? m.velocityDispersionKmS : '', 'km/s']
     ];
@@ -1227,16 +1323,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const initialSample = SpectralCatalog.SAMPLE_SPECTRA[0];
   el.sampleSelect.value = initialSample.id;
   loadSpectrumRecord({
-    sourceName: initialSample.name,
+    sampleId: initialSample.id,
+    fileMeta: null,
+    sourceName: SpectralCatalog.localized(initialSample, 'name'),
     isSynthetic: true,
-    target: initialSample.target,
+    target: SpectralCatalog.localized(initialSample, 'target'),
     unit: initialSample.unit,
-    fluxUnit: initialSample.fluxUnit,
-    frame: initialSample.frame,
+    fluxUnit: SpectralCatalog.localized(initialSample, 'fluxUnit'),
+    frame: SpectralCatalog.localized(initialSample, 'frame'),
     defaultDoppler: initialSample.defaultDoppler,
     restTransitionId: initialSample.restTransitionId,
     defaultRoi: initialSample.defaultRoi,
-    description: initialSample.description,
+    description: SpectralCatalog.localized(initialSample, 'description'),
     x: initialSample.x,
     y: initialSample.y
   });

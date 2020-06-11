@@ -1,3 +1,7 @@
+"""
+Ajuste y sustracción de línea base polinomial sobre regiones de continuo. / Polynomial baseline fitting and subtraction over continuum regions.
+"""
+
 import numpy as np
 from astropy import units as u
 from typing import List, Tuple

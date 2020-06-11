@@ -1,3 +1,7 @@
+"""
+Lector de espectros tabulares (CSV/TSV/TXT) con detección heurística de unidades. / Tabular spectrum reader (CSV/TSV/TXT) with heuristic unit detection.
+"""
+
 import pandas as pd
 from pathlib import Path
 from astropy import units as u

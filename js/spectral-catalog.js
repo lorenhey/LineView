@@ -2,13 +2,13 @@
  * LineView — SpectralCatalog
  * Laboratory transition reference table (radio / mm / optical) with explicit
  * provenance (NIST ASD, CDMS, JPL) and deterministic synthetic sample spectra
- * for interactive inspection in the browser.
+ * for interactive inspection in the browser. Bilingual metadata (ES / EN).
  */
 
 const SpectralCatalog = (() => {
   const C_M_S = SpectrumEngine.C_M_S;
 
-  function makeRadioLine({ id, species, transition, name, restFreqMHz, type, source, notes }) {
+  function makeRadioLine({ id, species, transition, name, restFreqMHz, type, typeEn, source, notes, notesEn }) {
     const restFreqHz = restFreqMHz * 1e6;
     const restWaveAngstrom = (C_M_S / restFreqHz) * 1e10;
     return {
@@ -18,16 +18,18 @@ const SpectralCatalog = (() => {
       name,
       band: 'radio',
       type,
+      typeEn: typeEn || type,
       restFreqHz,
       restFreqMHz,
       restFreqGHz: restFreqMHz / 1e3,
       restWaveAngstrom,
       source,
-      notes
+      notes,
+      notesEn: notesEn || notes
     };
   }
 
-  function makeOpticalLine({ id, species, transition, name, restWaveAngstrom, type, source, notes }) {
+  function makeOpticalLine({ id, species, transition, name, restWaveAngstrom, type, typeEn, source, notes, notesEn }) {
     const restFreqHz = C_M_S / (restWaveAngstrom * 1e-10);
     return {
       id,
@@ -36,12 +38,14 @@ const SpectralCatalog = (() => {
       name,
       band: 'optical',
       type,
+      typeEn: typeEn || type,
       restFreqHz,
       restFreqMHz: restFreqHz / 1e6,
       restFreqGHz: restFreqHz / 1e9,
       restWaveAngstrom,
       source,
-      notes
+      notes,
+      notesEn: notesEn || notes
     };
   }
 
@@ -55,8 +59,10 @@ const SpectralCatalog = (() => {
       name: 'H I 21 cm',
       restFreqMHz: 1420.4057517667,
       type: 'Hiperfina',
+      typeEn: 'Hyperfine',
       source: 'NIST ASD / Kramida et al.',
-      notes: 'Hidrógeno atómico neutro; cinemática galáctica y medio interestelar frío.'
+      notes: 'Hidrógeno atómico neutro; cinemática galáctica y medio interestelar frío.',
+      notesEn: 'Neutral atomic hydrogen; galactic kinematics and cold interstellar medium.'
     }),
     makeRadioLine({
       id: 'oh_1612',
@@ -65,8 +71,10 @@ const SpectralCatalog = (() => {
       name: 'OH 1612',
       restFreqMHz: 1612.23101,
       type: 'Satélite / Máser',
+      typeEn: 'Satellite / Maser',
       source: 'CDMS',
-      notes: 'Envolturas circunestelares OH/IR y remanentes de supernova.'
+      notes: 'Envolturas circunestelares OH/IR y remanentes de supernova.',
+      notesEn: 'OH/IR circumstellar envelopes and supernova remnants.'
     }),
     makeRadioLine({
       id: 'oh_1665',
@@ -75,8 +83,10 @@ const SpectralCatalog = (() => {
       name: 'OH 1665',
       restFreqMHz: 1665.40184,
       type: 'Principal / Máser',
+      typeEn: 'Main / Maser',
       source: 'CDMS',
-      notes: 'Regiones de formación estelar masiva y efecto Zeeman en campos magnéticos.'
+      notes: 'Regiones de formación estelar masiva y efecto Zeeman en campos magnéticos.',
+      notesEn: 'Massive star-forming regions and Zeeman splitting in magnetic fields.'
     }),
     makeRadioLine({
       id: 'oh_1667',
@@ -85,8 +95,10 @@ const SpectralCatalog = (() => {
       name: 'OH 1667',
       restFreqMHz: 1667.35903,
       type: 'Principal / Máser',
+      typeEn: 'Main / Maser',
       source: 'CDMS',
-      notes: 'Par principal de hidroxilo junto con 1665 MHz; trazador de gas molecular difuso.'
+      notes: 'Par principal de hidroxilo junto con 1665 MHz; trazador de gas molecular difuso.',
+      notesEn: 'Main hydroxyl pair with 1665 MHz; tracer of diffuse molecular gas.'
     }),
     makeRadioLine({
       id: 'oh_1720',
@@ -95,8 +107,10 @@ const SpectralCatalog = (() => {
       name: 'OH 1720',
       restFreqMHz: 1720.52998,
       type: 'Satélite / Máser',
+      typeEn: 'Satellite / Maser',
       source: 'CDMS',
-      notes: 'Choques moleculares en interacciones entre remanentes de supernova y nubes.'
+      notes: 'Choques moleculares en interacciones entre remanentes de supernova y nubes.',
+      notesEn: 'Molecular shocks in supernova remnant–cloud interactions.'
     }),
     makeRadioLine({
       id: 'h2o_22ghz',
@@ -105,8 +119,10 @@ const SpectralCatalog = (() => {
       name: 'H2O 22 GHz',
       restFreqMHz: 22235.080,
       type: 'Rotacional / Máser',
+      typeEn: 'Rotational / Maser',
       source: 'JPL / CDMS',
-      notes: 'Máseres de vapor de agua en flujos protoestelares y discos de acreción AGN.'
+      notes: 'Máseres de vapor de agua en flujos protoestelares y discos de acreción AGN.',
+      notesEn: 'Water vapor masers in protostellar outflows and AGN accretion disks.'
     }),
     makeRadioLine({
       id: 'co13_10',
@@ -115,8 +131,10 @@ const SpectralCatalog = (() => {
       name: '13CO (1-0)',
       restFreqMHz: 110201.3543,
       type: 'Rotacional',
+      typeEn: 'Rotational',
       source: 'CDMS',
-      notes: 'Isotopólogo ópticamente más delgado para densidad de columna molecular.'
+      notes: 'Isotopólogo ópticamente más delgado para densidad de columna molecular.',
+      notesEn: 'Optically thinner isotopologue for molecular column density estimates.'
     }),
     makeRadioLine({
       id: 'co_10',
@@ -125,8 +143,10 @@ const SpectralCatalog = (() => {
       name: 'CO (1-0)',
       restFreqMHz: 115271.2018,
       type: 'Rotacional',
+      typeEn: 'Rotational',
       source: 'CDMS',
-      notes: 'Trazador estándar de nubes moleculares de H2 en banda de 2.6 mm.'
+      notes: 'Trazador estándar de nubes moleculares de H2 en banda de 2.6 mm.',
+      notesEn: 'Standard tracer of H2 molecular clouds in the 2.6 mm band.'
     }),
     makeRadioLine({
       id: 'co_21',
@@ -135,8 +155,10 @@ const SpectralCatalog = (() => {
       name: 'CO (2-1)',
       restFreqMHz: 230538.0000,
       type: 'Rotacional',
+      typeEn: 'Rotational',
       source: 'CDMS',
-      notes: 'Gas molecular cálido y denso en banda submilimétrica de 1.3 mm.'
+      notes: 'Gas molecular cálido y denso en banda submilimétrica de 1.3 mm.',
+      notesEn: 'Warm, dense molecular gas in the 1.3 mm submillimeter band.'
     }),
 
     // Optical / UV standard lines (air wavelengths, NIST ASD)
@@ -147,8 +169,10 @@ const SpectralCatalog = (() => {
       name: 'Ca II K',
       restWaveAngstrom: 3933.66,
       type: 'Resonancia',
+      typeEn: 'Resonance',
       source: 'NIST ASD',
-      notes: 'Absorción fotosférica e interestelar; actividad cromosférica estelar.'
+      notes: 'Absorción fotosférica e interestelar; actividad cromosférica estelar.',
+      notesEn: 'Photospheric and interstellar absorption; stellar chromospheric activity.'
     }),
     makeOpticalLine({
       id: 'ca_h',
@@ -157,8 +181,10 @@ const SpectralCatalog = (() => {
       name: 'Ca II H',
       restWaveAngstrom: 3968.47,
       type: 'Resonancia',
+      typeEn: 'Resonance',
       source: 'NIST ASD',
-      notes: 'Par de Fraunhofer junto a Ca II K en el violeta cercano.'
+      notes: 'Par de Fraunhofer junto a Ca II K en el violeta cercano.',
+      notesEn: 'Fraunhofer pair with Ca II K in the near violet.'
     }),
     makeOpticalLine({
       id: 'h_gamma',
@@ -167,8 +193,10 @@ const SpectralCatalog = (() => {
       name: 'Hγ',
       restWaveAngstrom: 4340.47,
       type: 'Permitida',
+      typeEn: 'Permitted',
       source: 'NIST ASD',
-      notes: 'Serie de Balmer; diagnósticos de enrojecimiento y gravedad superficial.'
+      notes: 'Serie de Balmer; diagnósticos de enrojecimiento y gravedad superficial.',
+      notesEn: 'Balmer series; reddening and surface gravity diagnostics.'
     }),
     makeOpticalLine({
       id: 'h_beta',
@@ -177,8 +205,10 @@ const SpectralCatalog = (() => {
       name: 'Hβ',
       restWaveAngstrom: 4861.33,
       type: 'Permitida',
+      typeEn: 'Permitted',
       source: 'NIST ASD',
-      notes: 'Referencia del decremento de Balmer Hα/Hβ para extinción interestelar.'
+      notes: 'Referencia del decremento de Balmer Hα/Hβ para extinción interestelar.',
+      notesEn: 'Balmer decrement Hα/Hβ reference for interstellar extinction.'
     }),
     makeOpticalLine({
       id: 'o_iii_4959',
@@ -187,8 +217,10 @@ const SpectralCatalog = (() => {
       name: '[O III] 4959',
       restWaveAngstrom: 4958.91,
       type: 'Prohibida',
+      typeEn: 'Forbidden',
       source: 'NIST ASD',
-      notes: 'Componente menor del doblete nebular de oxígeno doblemente ionizado.'
+      notes: 'Componente menor del doblete nebular de oxígeno doblemente ionizado.',
+      notesEn: 'Weaker component of the doubly ionized oxygen nebular doublet.'
     }),
     makeOpticalLine({
       id: 'o_iii_5007',
@@ -197,8 +229,10 @@ const SpectralCatalog = (() => {
       name: '[O III] 5007',
       restWaveAngstrom: 5006.84,
       type: 'Prohibida',
+      typeEn: 'Forbidden',
       source: 'NIST ASD',
-      notes: 'Gas ionizado de alta excitación en regiones H II, nebulosas planetarias y AGN.'
+      notes: 'Gas ionizado de alta excitación en regiones H II, nebulosas planetarias y AGN.',
+      notesEn: 'High-excitation ionized gas in H II regions, planetary nebulae, and AGN.'
     }),
     makeOpticalLine({
       id: 'mg_b1',
@@ -207,8 +241,10 @@ const SpectralCatalog = (() => {
       name: 'Mg I b1',
       restWaveAngstrom: 5183.60,
       type: 'Absorción',
+      typeEn: 'Absorption',
       source: 'NIST ASD',
-      notes: 'Triplete de magnesio en atmósferas estelares de tipo solar y tardío.'
+      notes: 'Triplete de magnesio en atmósferas estelares de tipo solar y tardío.',
+      notesEn: 'Magnesium triplet in solar-type and late-type stellar atmospheres.'
     }),
     makeOpticalLine({
       id: 'he_i_5876',
@@ -217,8 +253,10 @@ const SpectralCatalog = (() => {
       name: 'He I 5876',
       restWaveAngstrom: 5875.62,
       type: 'Permitida',
+      typeEn: 'Permitted',
       source: 'NIST ASD',
-      notes: 'Recombinación de helio neutro en gas nebular y cromosferas.'
+      notes: 'Recombinación de helio neutro en gas nebular y cromosferas.',
+      notesEn: 'Neutral helium recombination in nebular gas and chromospheres.'
     }),
     makeOpticalLine({
       id: 'na_d2',
@@ -227,8 +265,10 @@ const SpectralCatalog = (() => {
       name: 'Na I D2',
       restWaveAngstrom: 5889.95,
       type: 'Resonancia',
+      typeEn: 'Resonance',
       source: 'NIST ASD',
-      notes: 'Doblete de sodio de Fraunhofer; atmósferas estelares y absorción ISM fría.'
+      notes: 'Doblete de sodio de Fraunhofer; atmósferas estelares y absorción ISM fría.',
+      notesEn: 'Fraunhofer sodium doublet; stellar atmospheres and cold ISM absorption.'
     }),
     makeOpticalLine({
       id: 'na_d1',
@@ -237,8 +277,10 @@ const SpectralCatalog = (() => {
       name: 'Na I D1',
       restWaveAngstrom: 5895.92,
       type: 'Resonancia',
+      typeEn: 'Resonance',
       source: 'NIST ASD',
-      notes: 'Segunda componente del doblete resonante de sodio neutro.'
+      notes: 'Segunda componente del doblete resonante de sodio neutro.',
+      notesEn: 'Second component of the neutral sodium resonance doublet.'
     }),
     makeOpticalLine({
       id: 'n_ii_6548',
@@ -247,8 +289,10 @@ const SpectralCatalog = (() => {
       name: '[N II] 6548',
       restWaveAngstrom: 6548.05,
       type: 'Prohibida',
+      typeEn: 'Forbidden',
       source: 'NIST ASD',
-      notes: 'Componente azul del doblete nebular de nitrógeno ionizado.'
+      notes: 'Componente azul del doblete nebular de nitrógeno ionizado.',
+      notesEn: 'Blue component of the ionized nitrogen nebular doublet.'
     }),
     makeOpticalLine({
       id: 'h_alpha',
@@ -257,8 +301,10 @@ const SpectralCatalog = (() => {
       name: 'Hα',
       restWaveAngstrom: 6562.81,
       type: 'Permitida',
+      typeEn: 'Permitted',
       source: 'NIST ASD',
-      notes: 'Principal línea óptica de recombinación de hidrógeno ionizado.'
+      notes: 'Principal línea óptica de recombinación de hidrógeno ionizado.',
+      notesEn: 'Primary optical recombination line of ionized hydrogen.'
     }),
     makeOpticalLine({
       id: 'n_ii_6583',
@@ -267,8 +313,10 @@ const SpectralCatalog = (() => {
       name: '[N II] 6583',
       restWaveAngstrom: 6583.45,
       type: 'Prohibida',
+      typeEn: 'Forbidden',
       source: 'NIST ASD',
-      notes: 'Razón [N II]/Hα para diagnóstico BPT y metalicidad nebular.'
+      notes: 'Razón [N II]/Hα para diagnóstico BPT y metalicidad nebular.',
+      notesEn: '[N II]/Hα ratio for BPT diagnostics and nebular metallicity.'
     }),
     makeOpticalLine({
       id: 's_ii_6716',
@@ -277,8 +325,10 @@ const SpectralCatalog = (() => {
       name: '[S II] 6716',
       restWaveAngstrom: 6716.44,
       type: 'Prohibida',
+      typeEn: 'Forbidden',
       source: 'NIST ASD',
-      notes: 'Junto con [S II] 6731 permite estimar densidad electrónica nebular.'
+      notes: 'Junto con [S II] 6731 permite estimar densidad electrónica nebular.',
+      notesEn: 'Together with [S II] 6731 estimates nebular electron density.'
     }),
     makeOpticalLine({
       id: 's_ii_6731',
@@ -287,8 +337,10 @@ const SpectralCatalog = (() => {
       name: '[S II] 6731',
       restWaveAngstrom: 6730.82,
       type: 'Prohibida',
+      typeEn: 'Forbidden',
       source: 'NIST ASD',
-      notes: 'Segunda componente del doblete diagnóstico de azufre ionizado.'
+      notes: 'Segunda componente del doblete diagnóstico de azufre ionizado.',
+      notesEn: 'Second component of the ionized sulfur diagnostic doublet.'
     })
   ];
 
@@ -325,11 +377,8 @@ const SpectralCatalog = (() => {
       for (let i = 0; i < n; i++) {
         const nu = 1419.65 + (i / (n - 1)) * 1.50; // MHz
         let tb = 2.4 + 0.18 * (nu - 1420.4) + 0.22 * gaussianNoise(rng);
-        // Local arm (~0 km/s -> 1420.4058 MHz)
         tb += 34.5 * Math.exp(-0.5 * Math.pow((nu - 1420.4058) / 0.048, 2));
-        // Sagittarius arm (~+35 km/s -> 1420.240 MHz)
         tb += 17.8 * Math.exp(-0.5 * Math.pow((nu - 1420.240) / 0.062, 2));
-        // Perseus arm (~-48 km/s -> 1420.633 MHz)
         tb += 11.4 * Math.exp(-0.5 * Math.pow((nu - 1420.633) / 0.055, 2));
         x[i] = nu;
         y[i] = tb;
@@ -337,15 +386,20 @@ const SpectralCatalog = (() => {
       samples.push({
         id: 'hi_galactic_plane',
         name: '[Sintético] H I 21 cm — Plano Galáctico l=45° (1420.4 MHz)',
+        nameEn: '[Synthetic] H I 21 cm — Galactic Plane l=45° (1420.4 MHz)',
         isSynthetic: true,
         target: 'Plano Galáctico l=45° (sintético)',
+        targetEn: 'Galactic Plane l=45° (synthetic)',
         unit: 'mhz',
         fluxUnit: 'K',
+        fluxUnitEn: 'K',
         frame: 'LSRK (sintético)',
+        frameEn: 'LSRK (synthetic)',
         defaultDoppler: 'radio',
         restTransitionId: 'hi_21cm',
         defaultRoi: [1420.29, 1420.52],
         description: 'Perfil sintético de emisión H I 21 cm con tres componentes cinemáticas (brazos Local, Sagitario y Perseo) sobre una línea base suavemente inclinada.',
+        descriptionEn: 'Synthetic H I 21 cm emission profile with three kinematic components (Local, Sagittarius, and Perseus arms) on a gently sloped baseline.',
         x,
         y
       });
@@ -360,10 +414,8 @@ const SpectralCatalog = (() => {
       for (let i = 0; i < n; i++) {
         const nu = 1664.90 + (i / (n - 1)) * 3.00; // MHz
         let flux = 0.35 + 0.09 * gaussianNoise(rng);
-        // OH 1665.4018 MHz + secondary velocity component
         flux += 12.6 * Math.exp(-0.5 * Math.pow((nu - 1665.402) / 0.022, 2));
         flux += 4.2 * Math.exp(-0.5 * Math.pow((nu - 1665.485) / 0.018, 2));
-        // OH 1667.3590 MHz
         flux += 8.9 * Math.exp(-0.5 * Math.pow((nu - 1667.359) / 0.025, 2));
         x[i] = nu;
         y[i] = flux;
@@ -371,15 +423,20 @@ const SpectralCatalog = (() => {
       samples.push({
         id: 'oh_maser_pair',
         name: '[Sintético] OH 1665 / 1667 MHz — Región de máseres',
+        nameEn: '[Synthetic] OH 1665 / 1667 MHz — Maser Region',
         isSynthetic: true,
         target: 'Región H II ultracompacta (sintético)',
+        targetEn: 'Ultracompact H II region (synthetic)',
         unit: 'mhz',
         fluxUnit: 'Jy',
+        fluxUnitEn: 'Jy',
         frame: 'TOPOCENT (sintético)',
+        frameEn: 'TOPOCENT (synthetic)',
         defaultDoppler: 'radio',
         restTransitionId: 'oh_1665',
         defaultRoi: [1665.30, 1665.54],
         description: 'Doble banda sintética centrada en las líneas principales de OH (1665.402 y 1667.359 MHz) con picos angostos característicos de emisión máser.',
+        descriptionEn: 'Synthetic dual-band spectrum centered on the OH main lines (1665.402 and 1667.359 MHz) with narrow maser emission peaks.',
         x,
         y
       });
@@ -394,9 +451,7 @@ const SpectralCatalog = (() => {
       for (let i = 0; i < n; i++) {
         const nu = 115.220 + (i / (n - 1)) * 0.100; // GHz
         let ta = 0.15 + 0.08 * gaussianNoise(rng);
-        // Slightly shifted cloud at v_radio ~ +12 km/s => nu ~ 115.2666 GHz
         ta += 9.8 * Math.exp(-0.5 * Math.pow((nu - 115.2666) / 0.0028, 2));
-        // Wing component at v_radio ~ -8 km/s => nu ~ 115.2743 GHz
         ta += 3.1 * Math.exp(-0.5 * Math.pow((nu - 115.2743) / 0.0042, 2));
         x[i] = nu;
         y[i] = ta;
@@ -404,15 +459,20 @@ const SpectralCatalog = (() => {
       samples.push({
         id: 'co_10_cloud',
         name: '[Sintético] CO J=1→0 — Nube molecular (115.271 GHz)',
+        nameEn: '[Synthetic] CO J=1→0 — Molecular Cloud (115.271 GHz)',
         isSynthetic: true,
         target: 'Nube molecular oscura (sintético)',
+        targetEn: 'Dark molecular cloud (synthetic)',
         unit: 'ghz',
         fluxUnit: 'K',
+        fluxUnitEn: 'K',
         frame: 'LSRK (sintético)',
+        frameEn: 'LSRK (synthetic)',
         defaultDoppler: 'radio',
         restTransitionId: 'co_10',
         defaultRoi: [115.255, 115.285],
         description: 'Espectro milimétrico sintético de CO (J=1→0) con núcleo principal desplazado unos +12 km/s y ala secundaria.',
+        descriptionEn: 'Synthetic millimeter CO (J=1→0) spectrum with a main core shifted by ~+12 km/s and a secondary wing component.',
         x,
         y
       });
@@ -438,15 +498,20 @@ const SpectralCatalog = (() => {
       samples.push({
         id: 'm42_emission',
         name: '[Sintético] M42 Nebulosa de Orión — Hα + [N II] + [S II]',
+        nameEn: '[Synthetic] M42 Orion Nebula — Hα + [N II] + [S II]',
         isSynthetic: true,
         target: 'M42 (sintético)',
+        targetEn: 'M42 (synthetic)',
         unit: 'angstrom',
         fluxUnit: 'Flujo rel.',
+        fluxUnitEn: 'Rel. flux',
         frame: 'UNKNOWN',
+        frameEn: 'UNKNOWN',
         defaultDoppler: 'optical',
         restTransitionId: 'h_alpha',
         defaultRoi: [6556.0, 6570.0],
         description: 'Complejo óptico sintético en la región roja (6525–6750 Å) con Hα y dobletes prohibidos [N II] y [S II].',
+        descriptionEn: 'Synthetic optical complex in the red band (6525–6750 Å) featuring Hα and forbidden [N II] and [S II] doublets.',
         x,
         y
       });
@@ -469,15 +534,20 @@ const SpectralCatalog = (() => {
       samples.push({
         id: 'solar_fraunhofer',
         name: '[Sintético] Sol — Doblete de absorción Na I D1 & D2',
+        nameEn: '[Synthetic] Sun — Na I D1 & D2 Absorption Doublet',
         isSynthetic: true,
         target: 'Sol (sintético)',
+        targetEn: 'Sun (synthetic)',
         unit: 'angstrom',
         fluxUnit: '% cont.',
+        fluxUnitEn: '% cont.',
         frame: 'TOPOCENT (sintético)',
+        frameEn: 'TOPOCENT (synthetic)',
         defaultDoppler: 'optical',
         restTransitionId: 'na_d2',
         defaultRoi: [5888.2, 5891.8],
         description: 'Perfil sintético de absorción fotosférica de sodio neutro (5889.95 y 5895.92 Å) para probar ancho equivalente positivo y ajuste gaussiano en absorción.',
+        descriptionEn: 'Synthetic photospheric neutral sodium absorption profile (5889.95 and 5895.92 Å) for testing positive equivalent width and absorption Gaussian fitting.',
         x,
         y
       });
@@ -502,15 +572,20 @@ const SpectralCatalog = (() => {
       samples.push({
         id: 'quasar_3c273',
         name: '[Sintético] Cuásar 3C 273 (z = 0.1583)',
+        nameEn: '[Synthetic] Quasar 3C 273 (z = 0.1583)',
         isSynthetic: true,
         target: '3C 273 (sintético)',
+        targetEn: '3C 273 (synthetic)',
         unit: 'angstrom',
         fluxUnit: '10⁻¹⁵ erg/s/cm²/Å',
+        fluxUnitEn: '10⁻¹⁵ erg/s/cm²/Å',
         frame: 'UNKNOWN',
+        frameEn: 'UNKNOWN',
         defaultDoppler: 'relativistic',
         restTransitionId: 'h_alpha',
         defaultRoi: [7410.0, 7790.0],
         description: 'Espectro óptico sintético con corrimiento al rojo cosmológico z = 0.1583; ajustá el deslizador de redshift para alinear Hβ, [O III] y Hα.',
+        descriptionEn: 'Synthetic optical spectrum with cosmological redshift z = 0.1583; adjust the redshift slider to align Hβ, [O III], and Hα.',
         x,
         y
       });
@@ -523,10 +598,19 @@ const SpectralCatalog = (() => {
     return TRANSITIONS.find(t => t.id === id) || null;
   }
 
+  function localized(obj, field, lang) {
+    const activeLang = lang || (typeof LineViewI18n !== 'undefined' ? LineViewI18n.getLang() : 'es');
+    if (activeLang === 'en' && obj[`${field}En`] !== undefined) {
+      return obj[`${field}En`];
+    }
+    return obj[field];
+  }
+
   return {
     TRANSITIONS,
     SAMPLE_SPECTRA: generateSampleSpectra(),
-    findById
+    findById,
+    localized
   };
 })();
 

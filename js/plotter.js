@@ -397,7 +397,7 @@ const Plotter = (() => {
     gridGroup.innerHTML = gridSvg;
 
     const xAxisTitle = escapeXml(buildAxisLabel());
-    const yAxisTitle = escapeXml(`Intensidad / Flujo [${currentFluxUnit}]`);
+    const yAxisTitle = escapeXml(typeof LineViewI18n !== 'undefined' ? LineViewI18n.t('plot_y_axis', currentFluxUnit) : `Intensidad / Flujo [${currentFluxUnit}]`);
 
     axesGroup.innerHTML = `
       <rect x="${PADDING.left}" y="${PADDING.top}" width="${PLOT_W}" height="${PLOT_H}" fill="none" stroke="${th.axis}" stroke-width="1.2" />

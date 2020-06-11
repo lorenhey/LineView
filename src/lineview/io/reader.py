@@ -1,3 +1,7 @@
+"""
+Despachador de lectura para espectros FITS y archivos delimitados CSV/TSV/TXT. / Reader dispatcher for FITS spectra and CSV/TSV/TXT delimited files.
+"""
+
 from pathlib import Path
 from lineview.core.spectrum import Spectrum
 from lineview.io.fits import read_fits
