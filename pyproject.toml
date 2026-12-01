@@ -1,9 +1,19 @@
 [project]
 name = "lineview"
 version = "2.0.0"
-description = "A lightweight scientific viewer and metrological workbench for astronomical spectra, line transitions, Doppler kinematics, and Gaussian profile fitting."
+description = "A lightweight scientific viewer for astronomical spectra, spectral axes, Doppler conventions, line overlays, and quick measurements."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "License :: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
 dependencies = [
     "astropy>=6.0.0",
     "numpy>=1.24.0",
