@@ -3,589 +3,425 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LineView — Visualizador Espectral & Banco Metrológico Astrofísico</title>
-  <meta name="description" content="Visualizador espectroscópico interactivo, banco de medidas metrológicas de líneas de emisión/absorción, cinemática Doppler y ajuste de perfiles gaussianos no lineales.">
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <!-- KaTeX for Scientific Math Formulas -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-  
-  <!-- Custom CSS -->
+  <title>LineView — Visor de líneas espectrales</title>
+  <meta name="description" content="Visor científico ligero para inspeccionar espectros astronómicos, ejes espectrales, convenciones Doppler, líneas de referencia y mediciones rápidas.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231b365d'/%3E%3Cpath d='M3 24 L10 24 L13 21 L16 6 L19 21 L22 24 L29 24' fill='none' stroke='%23f6f4ee' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
-  
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            space: '#030712',
-            card: '#0f172a',
-            borderSubtle: '#1e293b',
-          }
-        }
-      }
-    }
-  </script>
 </head>
-<body class="bg-space text-slate-200 antialiased selection:bg-cyan-500 selection:text-white">
+<body>
 
-  <!-- Header & Navigation -->
-  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white font-bold text-xl">
-          <i class="fa-solid fa-chart-line"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              LineView
-              <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-mono">v2.0.0</span>
-            </h1>
-          </div>
-          <p class="text-xs text-slate-400">Banco Metrológico Espectral & Cinemática Doppler Astrofísica</p>
-        </div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-brand">
+        <h1 class="masthead-title">LineView</h1>
+        <span class="masthead-version">v2.0.0</span>
+        <p class="masthead-subtitle">Visor científico de líneas espectrales · radioastronomía y espectroscopía</p>
       </div>
-
-      <!-- Quick Links & Actions -->
-      <div class="flex items-center gap-3">
-        <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer" 
-           class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">
-          <i class="fa-brands fa-github text-sm"></i>
-          <span>GitHub</span>
-        </a>
-        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-700 text-cyan-300 transition">
-          <i class="fa-solid fa-file-pdf"></i>
-          <span>Informe</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex border-t border-slate-800/60 text-xs font-medium">
-      <button class="nav-tab-btn active-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="visualizer">
-        <i class="fa-solid fa-wave-square"></i>
-        <span>Visualizador Espectral</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="catalog">
-        <i class="fa-solid fa-atom"></i>
-        <span>Catálogo de Transiciones</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="cli">
-        <i class="fa-solid fa-terminal"></i>
-        <span>Terminal CLI (lineview)</span>
-      </button>
-      <button class="nav-tab-btn inactive-tab py-2.5 px-4 flex items-center gap-2 transition" data-tab="treatise">
-        <i class="fa-solid fa-book-atlas"></i>
-        <span>Tratado Teórico & Metrología</span>
-      </button>
+      <nav class="masthead-nav" aria-label="Secciones">
+        <a href="#espectro">Espectro</a>
+        <span class="masthead-sep" aria-hidden="true">·</span>
+        <a href="#catalogo">Catálogo</a>
+        <span class="masthead-sep" aria-hidden="true">·</span>
+        <a href="#referencia">Convenciones</a>
+        <span class="masthead-sep" aria-hidden="true">·</span>
+        <a href="#cli-python">Python y CLI</a>
+        <span class="masthead-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
+      </nav>
     </div>
   </header>
 
-  <!-- Main Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="page-main">
 
-    <!-- ========================================== -->
-    <!-- TAB 1: VISUALIZADOR & BANCO DE MEDIDAS -->
-    <!-- ========================================== -->
-    <section id="tab-visualizer" class="tab-content space-y-6">
-      
-      <!-- Controls Topbar -->
-      <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-sm space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-          
-          <!-- Spectrum Selection -->
-          <div class="space-y-1">
-            <label for="spectrum-preset-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Espectro de Referencia
-            </label>
-            <select id="spectrum-preset-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <!-- Populated by app.js -->
-            </select>
+    <!-- Barra Open-First: abrir archivo o seleccionar muestra sintética -->
+    <section id="espectro" class="open-bar" aria-label="Apertura de espectro y metadatos">
+      <div id="workspace-drop-area">
+        <div class="open-bar-controls">
+          <div class="open-file-group">
+            <button type="button" id="btn-open-file" class="btn-primary">Abrir CSV / TSV / TXT…</button>
+            <input type="file" id="spectrum-file-input" class="sr-only" accept=".csv,.tsv,.txt,.dat">
+            <span class="drag-hint">o arrastrá un archivo tabular de 2 columnas sobre esta barra</span>
           </div>
-
-          <!-- Axis Unit Switching -->
-          <div class="space-y-1">
-            <label for="axis-unit-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Eje de Coordenadas (λ / ν / v)
-            </label>
-            <select id="axis-unit-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-              <option value="angstrom">Longitud de onda — Angstrom (Å)</option>
-              <option value="nm">Longitud de onda — Nanómetros (nm)</option>
-              <option value="um">Longitud de onda — Micrones (µm)</option>
-              <option value="mhz">Frecuencia — Megahertz (MHz)</option>
-              <option value="ghz">Frecuencia — Gigahertz (GHz)</option>
-              <option value="kms_opt">Velocidad Radial Óptica (km/s)</option>
-              <option value="kms_rad">Velocidad Radial Radioeléctrica (km/s)</option>
-            </select>
-          </div>
-
-          <!-- Redshift Slider -->
-          <div class="space-y-1">
-            <div class="flex justify-between items-center">
-              <label for="slider-redshift" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Corrimiento al Rojo (z)
-              </label>
-              <span id="label-redshift-val" class="font-mono text-xs font-bold text-amber-400">z = 0.0000</span>
-            </div>
-            <input type="range" id="slider-redshift" min="-0.02" max="0.40" step="0.0005" value="0.0000"
-                   class="w-full accent-cyan-400 bg-slate-900 h-2 rounded-lg cursor-pointer">
-          </div>
-
-          <!-- Quick Action Buttons -->
-          <div class="flex items-end gap-2">
-            <button id="btn-reset-zoom" class="flex-1 px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg text-xs font-medium text-slate-300 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              <span>Restaurar Zoom</span>
-            </button>
+          <div class="open-sample-group">
+            <label for="spectrum-preset-select">Muestra sintética de inspección</label>
+            <select id="spectrum-preset-select"></select>
           </div>
         </div>
 
-        <!-- Spectrum Description Alert Banner -->
-        <div class="bg-slate-950/80 rounded-lg p-3 border border-slate-800/80 flex items-start gap-3 text-xs">
-          <i class="fa-solid fa-circle-info text-cyan-400 text-sm mt-0.5"></i>
-          <div>
-            <span class="font-semibold text-slate-300">Contexto Observacional:</span>
-            <span id="spectrum-description" class="text-slate-400 ml-1">Cargando espectro...</span>
-          </div>
+        <div class="metadata-strip" aria-live="polite">
+          <span class="meta-item"><span class="meta-key">Fuente:</span> <span id="meta-source" class="meta-val">—</span></span>
+          <span class="meta-item"><span class="meta-key">Muestras:</span> <span id="meta-channels" class="meta-val">—</span></span>
+          <span class="meta-item"><span class="meta-key">Unidad origen:</span> <span id="meta-unit-status" class="meta-val">—</span></span>
+          <span class="meta-item"><span class="meta-key">Reference frame:</span> <span id="meta-frame" class="meta-val">UNKNOWN</span></span>
         </div>
+        <p id="spectrum-description" class="meta-desc">Cargando muestra inicial…</p>
       </div>
+    </section>
 
-      <!-- Main Plotter Canvas -->
-      <div class="bg-card border border-slate-800 rounded-xl p-4 shadow-xl">
-        <div class="flex flex-wrap justify-between items-center mb-3 text-xs text-slate-400">
-          <div class="flex items-center gap-4">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-cyan-400 inline-block"></span> Espectro Observado</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Ajuste Gaussiano</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-400 inline-block border-t border-dashed"></span> Continuo</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-400 inline-block border-t border-dotted"></span> Marcadores de Catálogo</span>
-          </div>
-          <div class="text-[11px] text-slate-400">
-            <i class="fa-solid fa-mouse-pointer mr-1"></i> Arrastrá horizontalmente sobre la gráfica para seleccionar una Región de Interés (ROI).
-          </div>
-        </div>
+    <!-- Espacio de trabajo principal: lienzo + mediciones a la izquierda, inspector técnico a la derecha -->
+    <div class="workspace">
 
-        <!-- Plot Container (SVG inserted dynamically by Plotter.js) -->
-        <div id="plot-container" class="w-full"></div>
-      </div>
+      <div class="workspace-primary">
 
-      <!-- Metrological Workbench & Gaussian Fitting Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        <!-- Column 1: Analysis & Fitting Controls -->
-        <div class="bg-card border border-slate-800 rounded-xl p-5 space-y-4">
-          <h2 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
-            <i class="fa-solid fa-sliders text-cyan-400"></i>
-            <span>Operaciones Espectrales</span>
-          </h2>
-
-          <!-- Baseline / Continuum Modeling -->
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">Ajuste de Continuo (Línea Base)</label>
-            <div class="flex items-center gap-2">
-              <select id="continuum-poly-order" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-                <option value="0">Constante (Orden 0)</option>
-                <option value="1" selected>Lineal (Orden 1)</option>
-                <option value="2">Cuadrático (Orden 2)</option>
-              </select>
-              <button id="btn-sub-continuum" class="flex-1 px-3 py-1.5 bg-cyan-900/60 hover:bg-cyan-800 border border-cyan-700 text-cyan-200 text-xs font-medium rounded-lg transition">
-                Ajustar
-              </button>
-              <button id="btn-reset-continuum" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 text-xs rounded-lg transition" title="Quitar continuo">
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
-            </div>
-            <p class="text-[11px] text-slate-400 leading-tight">
-              Ajusta el fondo por mínimos cuadrados enmascarando automáticamente el ROI seleccionado.
-            </p>
-          </div>
-
-          <!-- Non-linear Gaussian Fit -->
-          <div class="space-y-2 pt-2 border-t border-slate-800">
-            <label class="block text-xs font-semibold text-slate-300">Ajuste Gaussiano No Lineal</label>
-            <button id="btn-fit-gaussian" class="w-full py-2 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-chart-area"></i>
-              <span>Ajustar Perfil Gaussiano (Levenberg-Marquardt)</span>
-            </button>
-            <p class="text-[11px] text-slate-400 leading-tight">
-              Calcula los parámetros libres $A$, $\mu$, $\sigma$, la semiamplitud $\text{FWHM} = 2.355\,\sigma$ y la bondad de ajuste $R^2$.
-            </p>
-          </div>
-
-          <!-- Gaussian Fit Result Card -->
-          <div id="fit-params-container" class="space-y-2">
-            <!-- Rendered dynamically by app.js when fitted -->
-          </div>
-
-          <!-- Custom Spectrum Upload -->
-          <div class="pt-2 border-t border-slate-800 space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">Cargar Archivo Propio (CSV / TXT)</label>
-            <div id="spectrum-drop-zone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500 rounded-lg p-4 text-center cursor-pointer transition bg-slate-900/50">
-              <i class="fa-solid fa-cloud-arrow-up text-xl text-slate-500 mb-1"></i>
-              <p class="text-xs text-slate-300 font-medium">Hacé clic o arrastrá un archivo aquí</p>
-              <p class="text-[10px] text-slate-400">Columnas: Longitud de onda / Frecuencia, Flujo</p>
-              <input type="file" id="spectrum-file-input" accept=".csv,.txt,.tsv,.dat" class="hidden">
+        <!-- Gráfico espectral y barra de lectura de cursor -->
+        <section class="plot-panel" aria-label="Gráfico espectral">
+          <div class="plot-header">
+            <div id="axis-declaration" class="axis-declaration">Eje: —</div>
+            <div class="plot-actions">
+              <button type="button" id="btn-zoom-roi" class="btn-small">Zoom al ROI</button>
+              <button type="button" id="btn-reset-zoom" class="btn-small">Restaurar vista</button>
+              <button type="button" id="btn-export-svg" class="btn-small">Exportar SVG</button>
             </div>
           </div>
-        </div>
 
-        <!-- Column 2 & 3: Metrological Measurements & Kinematics -->
-        <div class="lg:col-span-2 bg-card border border-slate-800 rounded-xl p-5 space-y-4">
-          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-compass-drafting text-cyan-400"></i>
-              <span>Medidas Metrológicas de la Región de Interés (ROI)</span>
-            </h2>
-            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">Norma Astrofísica IAU</span>
+          <div class="plot-legend-bar">
+            <div class="legend-items">
+              <span class="legend-item"><span class="swatch swatch-spectrum" aria-hidden="true"></span> Espectro</span>
+              <span class="legend-item"><span class="swatch swatch-fit" aria-hidden="true"></span> Ajuste gaussiano</span>
+              <span class="legend-item"><span class="swatch swatch-baseline" aria-hidden="true"></span> Continuo</span>
+              <span class="legend-item"><span class="swatch swatch-marker" aria-hidden="true"></span> Catálogo</span>
+            </div>
+            <span class="plot-help">Arrastrá en horizontal para fijar ROI · rueda para zoom · doble clic restaura</span>
           </div>
 
-          <!-- Measurements Table -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
+          <div id="plot-container"></div>
+
+          <!-- Barra de lectura científica fija bajo el gráfico -->
+          <div class="cursor-strip" aria-label="Lectura del cursor">
+            <div class="ro-cell">
+              <span class="ro-label">Canal</span>
+              <span id="ro-channel" class="ro-value">—</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-label">Eje activo (X)</span>
+              <span id="ro-x" class="ro-value">—</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-label">Frecuencia eq.</span>
+              <span id="ro-freq" class="ro-value">—</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-label">Velocidad Doppler</span>
+              <span id="ro-vel" class="ro-value">—</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-label">Intensidad (Y)</span>
+              <span id="ro-y" class="ro-value">—</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-label">Línea más cercana</span>
+              <span id="ro-nearest" class="ro-value">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tabla de mediciones del ROI -->
+        <section class="data-box" aria-label="Mediciones de la región de interés">
+          <div class="data-box-header">
+            <h2>Mediciones de la región seleccionada (ROI)</h2>
+            <div class="plot-actions">
+              <button type="button" id="btn-export-csv" class="btn-small">Exportar CSV</button>
+              <button type="button" id="btn-export-json" class="btn-small">Exportar JSON</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="sci-table">
               <thead>
-                <tr class="border-b border-slate-800 text-slate-400">
-                  <th class="py-2 text-left font-semibold">Parámetro Espectral</th>
-                  <th class="py-2 text-right font-semibold">Valor Medido & Unidades</th>
+                <tr>
+                  <th>Parámetro</th>
+                  <th class="num">Valor y unidades</th>
                 </tr>
               </thead>
-              <tbody id="measurements-table-body" class="divide-y divide-slate-800/60">
-                <!-- Populated dynamically by app.js -->
+              <tbody id="measurements-table-body">
                 <tr>
-                  <td colspan="2" class="text-center py-6 text-slate-500">
-                    Arrastrá sobre la gráfica espectral para definir un intervalo y calcular medidas.
-                  </td>
+                  <td colspan="2" class="muted">Arrastrá horizontalmente sobre el espectro para definir una región de medición (ROI).</td>
                 </tr>
               </tbody>
             </table>
           </div>
+        </section>
 
-          <!-- Metrological Formulas Summary -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
-            <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800 space-y-1">
-              <span class="font-bold text-slate-300">Ancho Equivalente ($W_\lambda$):</span>
-              <p>$$W_\lambda = \int_{\lambda_1}^{\lambda_2} \left(1 - \frac{F(\lambda)}{F_c(\lambda)}\right) d\lambda$$</p>
-              <p class="text-[10px] text-slate-400">Para líneas de emisión $W_\lambda < 0$; para líneas de absorción $W_\lambda > 0$.</p>
-            </div>
-            <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800 space-y-1">
-              <span class="font-bold text-slate-300">Velocidad Radial Doppler ($v_{\text{rad}}$):</span>
-              <p>$$v_{\text{rad}} = c \cdot \frac{\lambda_{\text{cen}} - \lambda_0}{\lambda_0}$$</p>
-              <p class="text-[10px] text-slate-400">Velocidad de la luz $c = 299\,792.458\text{ km/s}$ según estándar IAU.</p>
+        <!-- Resultado del ajuste gaussiano (visible cuando se ejecuta) -->
+        <section id="fit-results-section" class="data-box" aria-label="Resultado de ajuste gaussiano" hidden>
+          <div class="data-box-header">
+            <h3>Ajuste gaussiano (Levenberg-Marquardt)</h3>
+          </div>
+          <div class="table-scroll">
+            <table class="sci-table">
+              <thead>
+                <tr>
+                  <th>Parámetro del modelo y<sub>0</sub> + A·exp(−(x−μ)² / 2σ²)</th>
+                  <th class="num">Estimación</th>
+                </tr>
+              </thead>
+              <tbody id="fit-results-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Inspector técnico lateral derecho -->
+      <aside class="workspace-inspector" aria-label="Controles de eje y medición">
+
+        <fieldset class="inspector-group">
+          <legend>Eje espectral y Doppler</legend>
+
+          <div id="unit-override-wrap" class="field" hidden>
+            <label for="unit-override-select">Unidad física del archivo (override)</label>
+            <select id="unit-override-select">
+              <option value="unknown">UNKNOWN (sin unidad física)</option>
+              <option value="hz">Frecuencia — Hz</option>
+              <option value="khz">Frecuencia — kHz</option>
+              <option value="mhz">Frecuencia — MHz</option>
+              <option value="ghz">Frecuencia — GHz</option>
+              <option value="angstrom">Longitud de onda — Å</option>
+              <option value="nm">Longitud de onda — nm</option>
+              <option value="um">Longitud de onda — µm</option>
+              <option value="mm">Longitud de onda — mm</option>
+              <option value="cm">Longitud de onda — cm</option>
+              <option value="kms">Velocidad radial — km/s</option>
+              <option value="ms">Velocidad radial — m/s</option>
+            </select>
+            <div id="unit-override-notice" class="notice-error" hidden></div>
+          </div>
+
+          <div class="field">
+            <label for="axis-unit-select">Unidad de visualización</label>
+            <select id="axis-unit-select">
+              <optgroup label="Frecuencia">
+                <option value="hz">Hz</option>
+                <option value="khz">kHz</option>
+                <option value="mhz">MHz</option>
+                <option value="ghz">GHz</option>
+              </optgroup>
+              <optgroup label="Longitud de onda">
+                <option value="angstrom">Ångström (Å)</option>
+                <option value="nm">Nanómetros (nm)</option>
+                <option value="um">Micrómetros (µm)</option>
+                <option value="mm">Milímetros (mm)</option>
+                <option value="cm">Centímetros (cm)</option>
+              </optgroup>
+              <optgroup label="Velocidad radial (requiere reposo)">
+                <option value="kms">km/s</option>
+                <option value="ms">m/s</option>
+              </optgroup>
+              <option value="unknown">Sin unidad (UNKNOWN)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Convención Doppler activa</span>
+            <div class="radio-row" role="radiogroup" aria-label="Convención Doppler">
+              <label class="radio-opt"><input type="radio" name="doppler-convention" value="radio" checked> radio</label>
+              <label class="radio-opt"><input type="radio" name="doppler-convention" value="optical"> optical</label>
+              <label class="radio-opt"><input type="radio" name="doppler-convention" value="relativistic"> relativistic</label>
             </div>
           </div>
-        </div>
 
+          <div class="field">
+            <label for="rest-line-select">Línea / frecuencia de reposo</label>
+            <select id="rest-line-select"></select>
+          </div>
+
+          <div id="manual-rest-wrap" class="field" hidden>
+            <label for="manual-rest-mhz">Frecuencia de reposo manual (MHz)</label>
+            <input type="number" id="manual-rest-mhz" step="any" min="0.0001" placeholder="Ej.: 1420.405752">
+          </div>
+
+          <div id="rest-source-display" class="rest-origin">Reposo: —</div>
+          <div id="axis-notice" class="notice-error" role="alert" hidden></div>
+
+          <p class="field-note">
+            El navegador nunca asume <code>LSRK</code> si el archivo no declara <code>SPECSYS</code>. Las transformaciones entre sistemas de referencia (<code>TOPOCENT</code> ↔ <code>LSRK</code> / <code>BARYCENT</code>) requieren efemérides, coordenadas del blanco, ubicación del observatorio y tiempo de observación, disponibles en la versión local de Python vía <code>astropy.coordinates.SpectralCoord</code>.
+          </p>
+        </fieldset>
+
+        <fieldset class="inspector-group">
+          <legend>Línea base y perfil gaussiano</legend>
+
+          <div class="field">
+            <label for="continuum-poly-order">Ajuste de continuo polinomial (enmascara ROI)</label>
+            <div class="inline-row">
+              <select id="continuum-poly-order">
+                <option value="0">Grado 0 (constante)</option>
+                <option value="1" selected>Grado 1 (lineal)</option>
+                <option value="2">Grado 2 (cuadrático)</option>
+              </select>
+              <button type="button" id="btn-sub-continuum">Ajustar</button>
+              <button type="button" id="btn-reset-continuum">Quitar</button>
+            </div>
+            <p id="baseline-status" class="field-note">Sin continuo ajustado.</p>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Ajuste gaussiano en ROI</span>
+            <div class="inline-row">
+              <button type="button" id="btn-fit-gaussian" class="btn-primary">Ajustar gaussiana</button>
+              <button type="button" id="btn-clear-fit">Quitar</button>
+            </div>
+            <p class="field-note">Ajusta emisión (A &gt; 0) o absorción (A &lt; 0) sobre el intervalo seleccionado.</p>
+            <div id="fit-notice" class="notice-error" role="alert" hidden></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="inspector-group">
+          <legend>Superposición de catálogo</legend>
+
+          <div class="field">
+            <label class="check-opt">
+              <input type="checkbox" id="toggle-markers" checked>
+              Mostrar marcadores de transiciones
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="catalog-band-filter">Filtrar banda en gráfico</label>
+            <select id="catalog-band-filter">
+              <option value="all">Todas (radio / mm + óptico)</option>
+              <option value="radio">Solo radio y milimétricas</option>
+              <option value="optical">Solo óptico / UV</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="input-redshift">Desplazamiento cosmológico de marcadores (z)</label>
+            <div class="redshift-row">
+              <input type="range" id="slider-redshift" min="-0.02" max="0.40" step="0.0005" value="0" aria-label="Control deslizante de redshift z">
+              <input type="number" id="input-redshift" step="0.0005" min="-0.05" max="2.0" value="0.0000">
+              <button type="button" id="btn-reset-redshift" class="btn-small">z=0</button>
+            </div>
+            <p id="visible-lines-count" class="field-note">—</p>
+          </div>
+        </fieldset>
+
+      </aside>
+    </div>
+
+    <!-- Catálogo completo de transiciones de referencia -->
+    <section id="catalogo" class="doc-section" aria-label="Catálogo de transiciones de referencia">
+      <div class="doc-section-head">
+        <h2>Catálogo de transiciones de referencia</h2>
+        <div class="plot-actions">
+          <button type="button" id="btn-cat-all" class="btn-small">Activar todas</button>
+          <button type="button" id="btn-cat-none" class="btn-small">Desactivar todas</button>
+        </div>
+      </div>
+      <p class="doc-lead">
+        Frecuencias y longitudes de onda de laboratorio compiladas con procedencia explícita (NIST ASD, CDMS y JPL). Activá o desactivá cada transición en el gráfico o fijala como frecuencia de reposo activa.
+      </p>
+      <div class="data-box">
+        <div class="table-scroll">
+          <table class="sci-table">
+            <thead>
+              <tr>
+                <th class="col-check">Ver</th>
+                <th>Especie y transición</th>
+                <th class="num">Frecuencia reposo</th>
+                <th class="num">Longitud de onda</th>
+                <th>Banda / tipo</th>
+                <th>Fuente</th>
+                <th>Notas observacionales</th>
+                <th class="col-action">Reposo</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-table-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- TAB 2: CATÁLOGO DE TRANSICIONES ESPECTRALES -->
-    <!-- ========================================== -->
-    <section id="tab-catalog" class="tab-content hidden space-y-6">
-      <div class="bg-card border border-slate-800 rounded-xl p-6 space-y-6">
-        <div>
-          <h2 class="text-lg font-bold text-white flex items-center gap-2">
-            <i class="fa-solid fa-atom text-cyan-400"></i>
-            <span>Catálogo Astrofísico de Transiciones Atómicas y Moleculares</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-1">
-            Transiciones permitidas (óptico/UV), líneas nebulares prohibidas y transiciones hiperfinas/rotacionales en radioastronomía. Podés activar o desactivar marcadores individuales para la superposición espectral.
-          </p>
-        </div>
+    <!-- Referencia científica de convenciones Doppler y mediciones -->
+    <section id="referencia" class="doc-section" aria-label="Convenciones Doppler y definiciones metrológicas">
+      <div class="doc-section-head">
+        <h2>Convenciones Doppler y definiciones de medida</h2>
+      </div>
+      <div class="prose-columns">
+        <p>
+          Una velocidad radial no es una simple unidad alternativa de frecuencia: depende siempre de una transición de reposo (ν<sub>0</sub> o λ<sub>0</sub>), una convención Doppler definida y un sistema de referencia espectral. LineView mantiene las tres convenciones estrictamente separadas, con velocidad de la luz exacta <code>c = 299 792.458 km/s</code>:
+        </p>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          <!-- Transitions Toggle List -->
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">
-              Marcadores Activos en el Gráfico
-            </h3>
-            <div id="transitions-catalog-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-2">
-              <!-- Populated dynamically by app.js -->
-            </div>
-          </div>
+        <dl class="formula-list">
+          <dt>Radio (lineal en ν)</dt>
+          <dd>
+            <span class="math-expr">v<sub>radio</sub> = c · (ν<sub>0</sub> − ν) / ν<sub>0</sub></span>
+            — estándar en espectroscopía heterodina de radioastronomía (H I 21 cm, OH, CO).
+          </dd>
+          <dt>Óptica (lineal en λ)</dt>
+          <dd>
+            <span class="math-expr">v<sub>opt</sub> = c · (λ − λ<sub>0</sub>) / λ<sub>0</sub> = c · (ν<sub>0</sub> − ν) / ν = c · z</span>
+            — estándar en espectrógrafos ópticos y UV.
+          </dd>
+          <dt>Relativista</dt>
+          <dd>
+            <span class="math-expr">v<sub>rel</sub> = c · (ν<sub>0</sub>² − ν²) / (ν<sub>0</sub>² + ν²) = c · ((1 + z)² − 1) / ((1 + z)² + 1)</span>
+            — requerida para velocidades altas (v ≳ 0.1 c).
+          </dd>
+        </dl>
 
-          <!-- Theoretical Reference Table -->
-          <div class="space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">
-              Tabla de Identificación & Usos Astrofísicos
-            </h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left">
-                <thead>
-                  <tr class="border-b border-slate-800 text-slate-400 font-semibold">
-                    <th class="py-2">Especie</th>
-                    <th class="py-2">λ Rest (Å) / ν</th>
-                    <th class="py-2">Tipo</th>
-                    <th class="py-2">Diagnóstico Físico</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/60 font-mono text-[11px]">
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-rose-400">Hα (Balmer n=3→2)</td>
-                    <td class="py-2">6562.81 Å</td>
-                    <td class="py-2 text-slate-400">Permitida</td>
-                    <td class="py-2 font-sans text-slate-300">Tasa de formación estelar (SFR), gas ionizado H II.</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-cyan-400">Hβ (Balmer n=4→2)</td>
-                    <td class="py-2">4861.33 Å</td>
-                    <td class="py-2 text-slate-400">Permitida</td>
-                    <td class="py-2 font-sans text-slate-300">Decremento Balmer Hα/Hβ para extinción por polvo ($A_V$).</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-emerald-400">[O III] Nebular</td>
-                    <td class="py-2">5006.84 Å</td>
-                    <td class="py-2 text-slate-400">Prohibida</td>
-                    <td class="py-2 font-sans text-slate-300">Gas de alta excitación en nebulosas planetarias y AGN.</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-red-400">[N II] Doblete</td>
-                    <td class="py-2">6583.45 Å</td>
-                    <td class="py-2 text-slate-400">Prohibida</td>
-                    <td class="py-2 font-sans text-slate-300">Diagrama BPT (clasificación SF vs Seyfert vs LINER).</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-amber-400">Na I D Doblete</td>
-                    <td class="py-2">5889.95 / 5895.92 Å</td>
-                    <td class="py-2 text-slate-400">Resonancia</td>
-                    <td class="py-2 font-sans text-slate-300">Medio interestelar frío y fotosferas estelares (G/K).</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-indigo-400">Ca II H & K</td>
-                    <td class="py-2">3933.66 / 3968.47 Å</td>
-                    <td class="py-2 text-slate-400">Resonancia</td>
-                    <td class="py-2 font-sans text-slate-300">Líneas de Fraunhofer solares, actividad cromosférica.</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-sky-300">H I 21 cm (Hiperfina)</td>
-                    <td class="py-2">1420.40575 MHz</td>
-                    <td class="py-2 text-slate-400">Dipolo Magnético</td>
-                    <td class="py-2 font-sans text-slate-300">Curvas de rotación galáctica, materia oscura, ISM atómico.</td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 font-sans font-bold text-teal-300">CO J=1→0</td>
-                    <td class="py-2">115.2712 GHz</td>
-                    <td class="py-2 text-slate-400">Rotacional</td>
-                    <td class="py-2 font-sans text-slate-300">Trazador principal de masa molecular de $H_2$ ($X_{\text{CO}}$).</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-        </div>
+        <h3>Mediciones sobre la región de interés (ROI)</h3>
+        <ul>
+          <li><strong>Centroide ponderado:</strong> primer momento de la señal neta respecto de la línea base local (o del continuo polinomial ajustado), <code>x̄ = Σ(x<sub>i</sub> · |y<sub>i</sub> − y<sub>c,i</sub>|) / Σ|y<sub>i</sub> − y<sub>c,i</sub>|</code> sobre canales del mismo signo que el extremo principal.</li>
+          <li><strong>FWHM no paramétrico:</strong> distancia entre los cruces interpolados linealmente al 50 % de la amplitud neta respecto del continuo. Para una gaussiana pura, <code>FWHM = 2√(2 ln 2) · σ ≈ 2.35482 · σ</code>.</li>
+          <li><strong>Área integrada neta:</strong> cuadratura trapezoidal de <code>(F(x) − F<sub>c</sub>(x)) dx</code> sobre el ROI, reportada con unidades explícitas.</li>
+          <li><strong>Ancho equivalente (W):</strong> <code>W = ∫ (1 − F(x) / F<sub>c</sub>(x)) dx</code> cuando el continuo <code>F<sub>c</sub> &gt; 0</code> (negativo en emisión, positivo en absorción).</li>
+          <li><strong>Ajuste gaussiano:</strong> optimización no lineal amortiguada (Levenberg-Marquardt) del modelo <code>y(x) = y<sub>0</sub> + A · exp(−(x − μ)² / (2σ²))</code> en coordenadas normalizadas, con cálculo del área analítica <code>A · σ · √(2π)</code>, <code>R²</code> y RMS residual.</li>
+        </ul>
       </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- TAB 3: TERMINAL CLI (LINEVIEW INTERACTIVO) -->
-    <!-- ========================================== -->
-    <section id="tab-cli" class="tab-content hidden space-y-6">
-      <div class="bg-card border border-slate-800 rounded-xl p-6 space-y-4">
-        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-          <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-terminal text-emerald-400"></i>
-              <span>Consola CLI de Inspección Espectroscópica</span>
-            </h2>
-            <p class="text-xs text-slate-400">Emulador completo de comandos interactivos de <code class="text-cyan-400">lineview</code>.</p>
-          </div>
-          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">CLI Ready</span>
-        </div>
-
-        <!-- Terminal Output Screen -->
-        <div id="cli-terminal-output" class="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-slate-300 h-96 overflow-y-auto space-y-1.5 shadow-inner leading-relaxed">
-          <!-- Populated dynamically by cli-emulator.js -->
-        </div>
-
-        <!-- Terminal Input Prompt -->
-        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2">
-          <span class="text-emerald-400 font-mono font-bold">$</span>
-          <input type="text" id="cli-terminal-input" placeholder="Escribí un comando (ej: lineview inspect, demo, help)..." 
-                 class="flex-1 bg-transparent text-xs font-mono text-slate-100 focus:outline-none placeholder-slate-500">
-        </div>
-
-        <!-- Command Cheatsheet -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-400 pt-2">
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">lineview inspect</span>
-            <p class="text-[10px] mt-0.5">Muestra metadatos y rangos del espectro cargado.</p>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">lineview fit &lt;min&gt; &lt;max&gt;</span>
-            <p class="text-[10px] mt-0.5">Ajusta perfil gaussiano con Levenberg-Marquardt.</p>
-          </div>
-          <div class="bg-slate-900/60 p-2.5 rounded border border-slate-800">
-            <span class="text-cyan-300 font-mono font-semibold">demo</span>
-            <p class="text-[10px] mt-0.5">Ejecuta una secuencia guiada de análisis espectral.</p>
-          </div>
-        </div>
+    <!-- Uso local en Python (FITS, GUI Qt y CLI real) -->
+    <section id="cli-python" class="doc-section" aria-label="Herramienta local Python para FITS, GUI y CLI">
+      <div class="doc-section-head">
+        <h2>Aplicación local en Python (FITS, GUI Qt y CLI)</h2>
       </div>
-    </section>
+      <div class="prose-columns">
+        <p>
+          Esta interfaz web funciona íntegramente en el navegador para archivos tabulares (CSV, TSV, TXT) y muestras sintéticas. Para abrir archivos <strong>FITS 1D con WCS</strong> y tablas binarias/SDFITS simples, convertir ejes mediante <code>astropy.coordinates.SpectralCoord</code> o trabajar desde escritorio, el mismo repositorio provee el paquete Python <code>lineview</code> (interfaz Qt con PySide6/pyqtgraph + CLI Typer):
+        </p>
 
-    <!-- ========================================== -->
-    <!-- TAB 4: TRATADO TEÓRICO & METROLOGÍA -->
-    <!-- ========================================== -->
-    <section id="tab-treatise" class="tab-content hidden space-y-6">
-      <article class="bg-card border border-slate-800 rounded-xl p-8 space-y-8 text-slate-300 leading-relaxed text-sm">
-        
-        <header class="border-b border-slate-800 pb-6">
-          <div class="flex items-center gap-2 text-xs font-mono text-cyan-400 mb-2">
-            <span>METROLOGÍA ESPECTRAL & ASTROFÍSICA OBSERVACIONAL</span>
-            <span>•</span>
-            <span>TRATADO TÉCNICO FUNDAMENTAL</span>
-          </div>
-          <h2 class="text-2xl font-bold text-white">
-            Fundamentos de Espectroscopía Astronómica, Cinemática Doppler y Perfiles de Línea
-          </h2>
-          <p class="text-xs text-slate-400 mt-2">
-            Autor: <span class="text-slate-200 font-medium">Lorenzo Heyden</span> | Banco de herramientas LineView v2.0.0
-          </p>
-        </header>
+        <pre class="cli-block"><code># Instalar desde el repositorio local (con interfaz de escritorio opcional)
+pip install ".[gui]"
 
-        <!-- Section 1 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">1</span>
-            Mecanismos de Emisión y Absorción Espectral
-          </h3>
-          <p>
-            En astrofísica, un espectro representa la distribución del flujo monocromático o densidad de flujo $F(\lambda)$ o $F(\nu)$ en función de la longitud de onda o frecuencia. De acuerdo con las leyes empíricas de Kirchhoff:
-          </p>
-          <ul class="list-disc pl-6 space-y-1.5 text-xs text-slate-300">
-            <li><strong>Espectro continuo:</strong> Emitido por un cuerpo denso incandescente (estrella, polvo térmico, sincrotrón) sin líneas discretas a nivel macroscópico.</li>
-            <li><strong>Líneas de emisión:</strong> Producidas cuando electrones en un gas tenue y caliente descienden de niveles cuánticos excitados $E_2$ hacia niveles inferiores $E_1$, emitiendo un fotón con frecuencia $\nu = (E_2 - E_1)/h$.</li>
-            <li><strong>Líneas de absorción:</strong> Se originan cuando una fuente continua atraviesa un gas más frío. Los átomos absorben fotones resonantes en longitudes de onda discretas, sustrayendo energía del haz continuo.</li>
-          </ul>
-        </section>
+# Abrir un archivo FITS o CSV directamente en la GUI de escritorio
+lineview espectro.fits
 
-        <!-- Section 2 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">2</span>
-            Cinemática Doppler: Convenciones Óptica, Radioeléctrica y Relativista
-          </h3>
-          <p>
-            Cuando una fuente astronómica posee una velocidad radial $v$ relativa al observador, la longitud de onda y la frecuencia observadas sufren un desplazamiento Doppler:
-          </p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
-            <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 space-y-2">
-              <span class="text-xs font-bold text-amber-400">Convención Óptica (Standard IAU Optical):</span>
-              <p>Lineal en longitud de onda:</p>
-              <div class="text-center font-mono py-1 text-slate-100">
-                $$v_{\text{opt}} = c \cdot \frac{\lambda - \lambda_0}{\lambda_0} = c \cdot z$$
-              </div>
-              <p class="text-[11px] text-slate-400">Es la definición estándar para espectrógrafos ópticos y ultravioleta con dispersores de red.</p>
-            </div>
-            <div class="p-4 bg-slate-900 rounded-lg border border-slate-800 space-y-2">
-              <span class="text-xs font-bold text-sky-400">Convención Radioeléctrica (Radio Doppler):</span>
-              <p>Lineal en frecuencia:</p>
-              <div class="text-center font-mono py-1 text-slate-100">
-                $$v_{\text{rad}} = c \cdot \frac{\nu_0 - \nu}{\nu_0}$$
-              </div>
-              <p class="text-[11px] text-slate-400">Utilizada universalmente en receptores heterodinos de radioastronomía (ej. línea H I de 21 cm o CO).</p>
-            </div>
-          </div>
-          <p class="text-xs">
-            A altas velocidades ($v \gtrsim 0.1\,c$), debe emplearse la cinemática relativista de Lorentz:
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-cyan-300">
-            $$1 + z = \sqrt{\frac{1 + \beta}{1 - \beta}}, \quad \text{donde } \beta = \frac{v}{c}$$
-          </div>
-        </section>
+# Inspeccionar metadatos y rango espectral por consola
+lineview inspect espectro.fits
 
-        <!-- Section 3 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">3</span>
-            Metrología: Ancho Equivalente ($W_\lambda$) y FWHM
-          </h3>
-          <p>
-            El <strong>Ancho Equivalente</strong> ($W_\lambda$) es una medida fundamental e insensible a la función de dispersión instrumental (resolución del espectrógrafo):
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-purple-300">
-            $$W_\lambda = \int_{\lambda_1}^{\lambda_2} \left(1 - \frac{F(\lambda)}{F_c(\lambda)}\right) d\lambda$$
-          </div>
-          <p class="text-xs">
-            Representa físicamente el ancho en Ångströms de un rectángulo de absorción completa (100%) que contendría la misma cantidad neta de energía sustraída del continuo $F_c(\lambda)$.
-          </p>
-          <p class="text-xs">
-            El <strong>Ancho a Mitad de Altura</strong> ($\text{FWHM}$) se relaciona con la dispersión intrínseca $\sigma$ de una distribución normal según:
-          </p>
-          <div class="p-2 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-slate-200">
-            $$\text{FWHM} = 2 \sqrt{2 \ln 2} \cdot \sigma \approx 2.35482 \cdot \sigma$$
-          </div>
-        </section>
+# Medir estadísticas de un intervalo (en la unidad del eje del espectro)
+lineview measure espectro.fits 1420.1 1420.7
 
-        <!-- Section 4 -->
-        <section class="space-y-3">
-          <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-800 text-cyan-400 flex items-center justify-center text-xs">4</span>
-            Ajuste No Lineal Levenberg-Marquardt
-          </h3>
-          <p>
-            Para descomponer componentes superpuestas o medir líneas ensanchadas por cinemática macroscópica (rotación galáctica, eyecciones estelares tipo P Cygni), se modela el perfil como una campana gaussiana superpuesta a una línea base:
-          </p>
-          <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-amber-300">
-            $$F(\lambda) = y_0 + A \cdot \exp\left( - \frac{(\lambda - \mu)^2}{2\sigma^2} \right)$$
-          </div>
-          <p class="text-xs">
-            El algoritmo de Levenberg-Marquardt implementado en el motor de LineView interpola suavemente entre el método de gradiente descendente (lejos del óptimo) y el método de Gauss-Newton (cerca del mínimo), ajustando los parámetros libres de forma iterativa y computando el coeficiente de determinación $R^2$:
-          </p>
-          <div class="p-2 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-emerald-300 text-xs">
-            $$R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$$
-          </div>
-        </section>
+# Ajustar una gaussiana sobre un intervalo
+lineview fit espectro.fits 1420.1 1420.7</code></pre>
 
-      </article>
+        <p class="field-note">
+          Si cargás un archivo CSV/TXT sin unidad reconocible en el encabezado (por ejemplo columnas genéricas <code>x, y</code>), LineView marca explícitamente la unidad como <code>UNKNOWN</code> y permite asignar un override sin sobreescribir el dato original. Comentarios opcionales en la cabecera como <code># SPECSYS: LSRK</code> o <code># RESTFRQ: 1420405751.77</code> se leen automáticamente.
+        </p>
+      </div>
     </section>
 
   </main>
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/80 bg-slate-950 py-6 mt-12 text-xs text-slate-500">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap justify-between items-center gap-4">
+  <footer class="site-footer">
+    <div class="footer-inner">
       <div>
-        <p class="font-medium text-slate-400">LineView v2.0.0 — Astro Spectroscopy Workbench</p>
-        <p class="text-[11px] text-slate-500">Desarrollado con rigor metrológico por Lorenzo Heyden (@lorenhey).</p>
-      </div>
-      <div class="flex items-center gap-4 text-[11px]">
-        <a href="https://github.com/lorenhey/LineView" class="text-slate-400 hover:text-cyan-400 transition">Repositorio</a>
-        <span>•</span>
-        <a href="https://github.com/lorenhey/LineView/blob/master/LICENSE" class="text-slate-400 hover:text-cyan-400 transition">Licencia MIT</a>
-        <span>•</span>
-        <span class="text-slate-500">Zero-Backend Client-Side Web Application</span>
+        <p><strong>LineView v2.0.0</strong> — Visor científico de líneas espectrales · <a href="https://github.com/lorenhey/LineView" target="_blank" rel="noopener noreferrer">github.com/lorenhey/LineView</a> · Autor: Loren (@lorenhey)</p>
+        <p>
+          <strong>Dominio público — CC0 1.0 Universal:</strong> la obra original de este repositorio (código fuente, tests, documentación y esta aplicación web sin dependencias externas) se dedica al dominio público bajo
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>
+          (<a href="LICENSE">ver texto legal completo en LICENSE</a>).
+        </p>
+        <p>
+          Las dependencias externas del paquete Python (<code>astropy</code>, <code>numpy</code>, <code>scipy</code>, <code>pandas</code>, <code>typer</code>, <code>PySide6</code>, <code>pyqtgraph</code>) se instalan por separado y conservan sus licencias originales.
+        </p>
       </div>
     </div>
   </footer>
 
-  <!-- Scripts in dependency order -->
   <script src="js/spectrum-engine.js"></script>
   <script src="js/spectral-catalog.js"></script>
   <script src="js/plotter.js"></script>
-  <script src="js/cli-emulator.js"></script>
   <script src="js/app.js"></script>
-
-  <!-- Auto-render KaTeX on DOM Ready -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      if (typeof renderMathInElement === 'function') {
-        renderMathInElement(document.body, {
-          delimiters: [
-            {left: '$$', right: '$$', display: true},
-            {left: '$', right: '$', display: false}
-          ],
-          throwOnError: false
-        });
-      }
-    });
-  </script>
 </body>
 </html>

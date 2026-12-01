@@ -1,154 +1,174 @@
 /**
- * LineView - SpectrumEngine
- * Rigorous astrophysical spectroscopy engine:
- * - Spectral coordinate transformations (Wavelength, Frequency, Velocity)
- * - Optical, Radio, and Relativistic Doppler conventions
- * - Continuum baseline modeling and subtraction
- * - Spectral feature metrics (Centroid, FWHM, Integrated Flux, Equivalent Width, SNR)
- * - Levenberg-Marquardt / Nelder-Mead Gaussian profile fitting
+ * LineView — SpectrumEngine
+ * Coordinate transformations (frequency, wavelength, velocity),
+ * radio / optical / relativistic Doppler conventions,
+ * polynomial baseline estimation, non-parametric ROI measurements,
+ * and damped Gauss-Newton (Levenberg-Marquardt) Gaussian fitting.
  */
 
 const SpectrumEngine = (() => {
-  const SPEED_OF_LIGHT_KM_S = 299792.458; // km/s
-  const SPEED_OF_LIGHT_M_S = 299792458.0; // m/s
+  const C_M_S = 299792458.0;
+  const C_KM_S = 299792.458;
+  const FWHM_FACTOR = 2.0 * Math.sqrt(2.0 * Math.LN2); // ~2.354820045
+
+  const UNITS = {
+    hz:       { id: 'hz',       label: 'Hz',   kind: 'frequency',  axisName: 'Frecuencia',       decimals: 1 },
+    khz:      { id: 'khz',      label: 'kHz',  kind: 'frequency',  axisName: 'Frecuencia',       decimals: 3 },
+    mhz:      { id: 'mhz',      label: 'MHz',  kind: 'frequency',  axisName: 'Frecuencia',       decimals: 4 },
+    ghz:      { id: 'ghz',      label: 'GHz',  kind: 'frequency',  axisName: 'Frecuencia',       decimals: 5 },
+    angstrom: { id: 'angstrom', label: 'Å',    kind: 'wavelength', axisName: 'Longitud de onda', decimals: 2 },
+    nm:       { id: 'nm',       label: 'nm',   kind: 'wavelength', axisName: 'Longitud de onda', decimals: 3 },
+    um:       { id: 'um',       label: 'µm',   kind: 'wavelength', axisName: 'Longitud de onda', decimals: 4 },
+    mm:       { id: 'mm',       label: 'mm',   kind: 'wavelength', axisName: 'Longitud de onda', decimals: 4 },
+    cm:       { id: 'cm',       label: 'cm',   kind: 'wavelength', axisName: 'Longitud de onda', decimals: 4 },
+    kms:      { id: 'kms',      label: 'km/s', kind: 'velocity',   axisName: 'Velocidad radial', decimals: 2 },
+    ms:       { id: 'ms',       label: 'm/s',  kind: 'velocity',   axisName: 'Velocidad radial', decimals: 1 },
+    unknown:  { id: 'unknown',  label: 'UNKNOWN', kind: 'unknown', axisName: 'Coordenada espectral', decimals: 3 }
+  };
+
+  function isVelocityUnit(unit) {
+    return unit === 'kms' || unit === 'ms';
+  }
+
+  function unitLabel(unit) {
+    return (UNITS[unit] && UNITS[unit].label) || unit || 'UNKNOWN';
+  }
+
+  function unitMeta(unit) {
+    return UNITS[unit] || UNITS.unknown;
+  }
 
   /**
-   * Convert between spectral representations given a reference rest transition.
+   * Convert a single spectral value from `unit` to frequency in Hz.
    */
-  function convertAxis(values, fromUnit, toUnit, restWavelengthAngstrom) {
+  function valueToFreqHz(val, unit, restFreqHz = null, doppler = 'radio') {
+    if (!Number.isFinite(val)) return NaN;
+    switch (unit) {
+      case 'hz':       return val;
+      case 'khz':      return val * 1e3;
+      case 'mhz':      return val * 1e6;
+      case 'ghz':      return val * 1e9;
+      case 'angstrom': return val > 0 ? C_M_S / (val * 1e-10) : NaN;
+      case 'nm':       return val > 0 ? C_M_S / (val * 1e-9) : NaN;
+      case 'um':       return val > 0 ? C_M_S / (val * 1e-6) : NaN;
+      case 'mm':       return val > 0 ? C_M_S / (val * 1e-3) : NaN;
+      case 'cm':       return val > 0 ? C_M_S / (val * 1e-2) : NaN;
+      case 'kms':
+      case 'ms': {
+        if (!restFreqHz || restFreqHz <= 0) return NaN;
+        const vMs = unit === 'kms' ? val * 1000.0 : val;
+        const beta = vMs / C_M_S;
+        if (doppler === 'radio') {
+          return restFreqHz * (1.0 - beta);
+        }
+        if (doppler === 'optical') {
+          if (1.0 + beta <= 0) return NaN;
+          return restFreqHz / (1.0 + beta);
+        }
+        if (doppler === 'relativistic') {
+          if (Math.abs(beta) >= 1.0) return NaN;
+          return restFreqHz * Math.sqrt((1.0 - beta) / (1.0 + beta));
+        }
+        return NaN;
+      }
+      default:
+        return NaN;
+    }
+  }
+
+  /**
+   * Convert a single frequency in Hz to target `unit`.
+   */
+  function freqHzToValue(freqHz, unit, restFreqHz = null, doppler = 'radio') {
+    if (!Number.isFinite(freqHz)) return NaN;
+    switch (unit) {
+      case 'hz':       return freqHz;
+      case 'khz':      return freqHz / 1e3;
+      case 'mhz':      return freqHz / 1e6;
+      case 'ghz':      return freqHz / 1e9;
+      case 'angstrom': return freqHz > 0 ? (C_M_S / freqHz) * 1e10 : NaN;
+      case 'nm':       return freqHz > 0 ? (C_M_S / freqHz) * 1e9 : NaN;
+      case 'um':       return freqHz > 0 ? (C_M_S / freqHz) * 1e6 : NaN;
+      case 'mm':       return freqHz > 0 ? (C_M_S / freqHz) * 1e3 : NaN;
+      case 'cm':       return freqHz > 0 ? (C_M_S / freqHz) * 1e2 : NaN;
+      case 'kms':
+      case 'ms': {
+        const vKmS = freqHzToVelocityKmS(freqHz, restFreqHz, doppler);
+        if (!Number.isFinite(vKmS)) return NaN;
+        return unit === 'kms' ? vKmS : vKmS * 1000.0;
+      }
+      default:
+        return NaN;
+    }
+  }
+
+  /**
+   * Exact Doppler velocity in km/s from observed frequency and rest frequency.
+   * Conventions are strictly separated and never mixed:
+   * - radio:        v = c * (nu0 - nu) / nu0
+   * - optical:      v = c * (lambda - lambda0) / lambda0 = c * (nu0 - nu) / nu
+   * - relativistic: v = c * (nu0^2 - nu^2) / (nu0^2 + nu^2)
+   */
+  function freqHzToVelocityKmS(freqHz, restFreqHz, doppler = 'radio') {
+    if (!Number.isFinite(freqHz) || !Number.isFinite(restFreqHz) || restFreqHz <= 0 || freqHz <= 0) {
+      return NaN;
+    }
+    if (doppler === 'radio') {
+      return C_KM_S * (restFreqHz - freqHz) / restFreqHz;
+    }
+    if (doppler === 'optical') {
+      return C_KM_S * (restFreqHz - freqHz) / freqHz;
+    }
+    if (doppler === 'relativistic') {
+      const r = freqHz / restFreqHz;
+      const r2 = r * r;
+      return C_KM_S * (1.0 - r2) / (1.0 + r2);
+    }
+    return NaN;
+  }
+
+  /**
+   * Convert an array of spectral coordinates between units.
+   * Throws an Error with a clear scientific message when conversion is undefined.
+   */
+  function convertAxis(values, fromUnit, toUnit, restFreqHz = null, doppler = 'radio') {
     if (fromUnit === toUnit) return values.slice();
-
-    const restWaveAng = restWavelengthAngstrom || 6562.81; // Default to H-alpha if none specified
-    const restFreqHz = (SPEED_OF_LIGHT_M_S / (restWaveAng * 1e-10));
-
-    // First convert input values to Wavelength in Angstroms
-    let waveAngstroms = [];
-    if (fromUnit === 'angstrom') {
-      waveAngstroms = values.slice();
-    } else if (fromUnit === 'nm') {
-      waveAngstroms = values.map(v => v * 10.0);
-    } else if (fromUnit === 'um') {
-      waveAngstroms = values.map(v => v * 10000.0);
-    } else if (fromUnit === 'ghz') {
-      waveAngstroms = values.map(fGhz => (SPEED_OF_LIGHT_M_S / (fGhz * 1e9)) * 1e10);
-    } else if (fromUnit === 'mhz') {
-      waveAngstroms = values.map(fMhz => (SPEED_OF_LIGHT_M_S / (fMhz * 1e6)) * 1e10);
-    } else if (fromUnit === 'km_s_opt') {
-      // Optical velocity: v = c * (lambda - lambda_0) / lambda_0 => lambda = lambda_0 * (1 + v/c)
-      waveAngstroms = values.map(v => restWaveAng * (1.0 + v / SPEED_OF_LIGHT_KM_S));
-    } else if (fromUnit === 'km_s_rad') {
-      // Radio velocity: v = c * (nu_0 - nu) / nu_0 => nu = nu_0 * (1 - v/c) => lambda = lambda_0 / (1 - v/c)
-      waveAngstroms = values.map(v => restWaveAng / (1.0 - v / SPEED_OF_LIGHT_KM_S));
+    if (fromUnit === 'unknown' || toUnit === 'unknown') {
+      throw new Error('Unidad espectral desconocida: asigná una unidad física al archivo antes de convertir el eje.');
     }
-
-    // Now convert Wavelength in Angstroms to target unit
-    if (toUnit === 'angstrom') return waveAngstroms;
-    if (toUnit === 'nm') return waveAngstroms.map(w => w / 10.0);
-    if (toUnit === 'um') return waveAngstroms.map(w => w / 10000.0);
-    if (toUnit === 'ghz') return waveAngstroms.map(w => (SPEED_OF_LIGHT_M_S / (w * 1e-10)) / 1e9);
-    if (toUnit === 'mhz') return waveAngstroms.map(w => (SPEED_OF_LIGHT_M_S / (w * 1e-10)) / 1e6);
-    if (toUnit === 'km_s_opt') {
-      return waveAngstroms.map(w => SPEED_OF_LIGHT_KM_S * (w - restWaveAng) / restWaveAng);
+    if ((isVelocityUnit(fromUnit) || isVelocityUnit(toUnit)) && (!restFreqHz || restFreqHz <= 0)) {
+      throw new Error('Velocity conversion unavailable: no rest frequency selected.');
     }
-    if (toUnit === 'km_s_rad') {
-      const freqs = waveAngstroms.map(w => SPEED_OF_LIGHT_M_S / (w * 1e-10));
-      return freqs.map(f => SPEED_OF_LIGHT_KM_S * (restFreqHz - f) / restFreqHz);
+    const out = new Array(values.length);
+    for (let i = 0; i < values.length; i++) {
+      const fHz = valueToFreqHz(values[i], fromUnit, restFreqHz, doppler);
+      out[i] = freqHzToValue(fHz, toUnit, restFreqHz, doppler);
     }
+    return out;
+  }
 
-    return waveAngstroms;
+  function convertSingle(val, fromUnit, toUnit, restFreqHz = null, doppler = 'radio') {
+    if (fromUnit === toUnit) return val;
+    if (fromUnit === 'unknown' || toUnit === 'unknown') return NaN;
+    const fHz = valueToFreqHz(val, fromUnit, restFreqHz, doppler);
+    return freqHzToValue(fHz, toUnit, restFreqHz, doppler);
   }
 
   /**
-   * Fit and subtract a polynomial continuum baseline.
-   * @param {Array} x - Spectral coordinates
-   * @param {Array} y - Flux densities
-   * @param {number} order - Polynomial degree (0: constant, 1: linear, 2: quadratic)
-   * @param {Array} maskIntervals - Array of [min, max] ranges to EXCLUDE from baseline fit (spectral lines)
+   * Format a frequency in Hz into a readable radio/spectroscopic unit.
    */
-  function fitContinuum(x, y, order = 1, maskIntervals = []) {
-    const n = x.length;
-    const fitX = [];
-    const fitY = [];
-
-    // Filter out points within mask intervals
-    for (let i = 0; i < n; i++) {
-      let isMasked = false;
-      for (let j = 0; j < maskIntervals.length; j++) {
-        if (x[i] >= maskIntervals[j][0] && x[i] <= maskIntervals[j][1]) {
-          isMasked = true;
-          break;
-        }
-      }
-      if (!isMasked && !isNaN(y[i])) {
-        fitX.push(x[i]);
-        fitY.push(y[i]);
-      }
-    }
-
-    if (fitX.length < order + 1) {
-      // Fallback: use all points if mask leaves too few
-      return {
-        continuum: new Float32Array(y),
-        subtracted: new Float32Array(n),
-        coeffs: [0]
-      };
-    }
-
-    // Solve least squares Vandermonde matrix
-    const m = fitX.length;
-    const p = order + 1;
-    // Mean centering for numerical stability
-    let meanX = 0;
-    for (let i = 0; i < m; i++) meanX += fitX[i];
-    meanX /= m;
-
-    // Normal equations A^T * A * c = A^T * b
-    const ATA = Array.from({ length: p }, () => new Float64Array(p));
-    const ATb = new Float64Array(p);
-
-    for (let i = 0; i < m; i++) {
-      const xc = fitX[i] - meanX;
-      let xPow = 1.0;
-      const powers = new Float64Array(p);
-      for (let k = 0; k < p; k++) {
-        powers[k] = xPow;
-        xPow *= xc;
-      }
-      for (let r = 0; r < p; r++) {
-        ATb[r] += powers[r] * fitY[i];
-        for (let c = 0; c < p; c++) {
-          ATA[r][c] += powers[r] * powers[c];
-        }
-      }
-    }
-
-    // Solve linear system via Gaussian elimination
-    const coeffsCentered = solveLinearSystem(ATA, ATb);
-
-    // Evaluate continuum for all original x points
-    const continuum = new Float32Array(n);
-    const subtracted = new Float32Array(n);
-
-    for (let i = 0; i < n; i++) {
-      const xc = x[i] - meanX;
-      let val = 0;
-      let xPow = 1.0;
-      for (let k = 0; k < p; k++) {
-        val += coeffsCentered[k] * xPow;
-        xPow *= xc;
-      }
-      continuum[i] = val;
-      subtracted[i] = y[i] - val;
-    }
-
-    return {
-      continuum,
-      subtracted,
-      coeffs: coeffsCentered,
-      meanX
-    };
+  function formatFreqHz(freqHz) {
+    if (!Number.isFinite(freqHz) || freqHz <= 0) return '—';
+    if (freqHz >= 1e12) return `${(freqHz / 1e12).toFixed(5)} THz`;
+    if (freqHz >= 1e10) return `${(freqHz / 1e9).toFixed(5)} GHz`;
+    if (freqHz >= 1e6)  return `${(freqHz / 1e6).toFixed(4)} MHz`;
+    if (freqHz >= 1e3)  return `${(freqHz / 1e3).toFixed(3)} kHz`;
+    return `${freqHz.toFixed(1)} Hz`;
   }
 
+  /**
+   * Solve linear system A * x = b via Gaussian elimination with partial pivoting.
+   */
   function solveLinearSystem(A, b) {
     const n = b.length;
     const M = A.map((row, i) => [...row, b[i]]);
@@ -162,269 +182,498 @@ const SpectrumEngine = (() => {
           maxRow = k;
         }
       }
-      for (let k = i; k < n + 1; k++) {
-        const tmp = M[maxRow][k];
-        M[maxRow][k] = M[i][k];
-        M[i][k] = tmp;
+      if (maxRow !== i) {
+        const tmp = M[maxRow];
+        M[maxRow] = M[i];
+        M[i] = tmp;
       }
-      if (Math.abs(M[i][i]) < 1e-12) continue;
+      if (Math.abs(M[i][i]) < 1e-14) continue;
       for (let k = i + 1; k < n; k++) {
-        const c = -M[k][i] / M[i][i];
-        for (let j = i; j < n + 1; j++) {
-          if (i === j) M[k][j] = 0;
-          else M[k][j] += c * M[i][j];
+        const factor = M[k][i] / M[i][i];
+        M[k][i] = 0;
+        for (let j = i + 1; j <= n; j++) {
+          M[k][j] -= factor * M[i][j];
         }
       }
     }
 
     const x = new Float64Array(n);
     for (let i = n - 1; i >= 0; i--) {
-      x[i] = M[i][n] / (M[i][i] || 1);
-      for (let k = i - 1; k >= 0; k--) {
-        M[k][n] -= M[k][i] * x[i];
+      let sum = M[i][n];
+      for (let j = i + 1; j < n; j++) {
+        sum -= M[i][j] * x[j];
       }
+      x[i] = Math.abs(M[i][i]) > 1e-14 ? sum / M[i][i] : 0;
     }
     return x;
   }
 
   /**
-   * Measure spectral feature inside interval [xMin, xMax].
+   * Polynomial baseline fit masking excluded spectral line intervals.
    */
-  function measureRegion(x, y, xMin, xMax, continuumY = null, restWavelength = null) {
-    const indices = [];
-    for (let i = 0; i < x.length; i++) {
-      if (x[i] >= xMin && x[i] <= xMax) {
-        indices.push(i);
+  function fitContinuum(x, y, order = 1, maskIntervals = []) {
+    const n = x.length;
+    const fitX = [];
+    const fitY = [];
+
+    for (let i = 0; i < n; i++) {
+      let masked = false;
+      for (let j = 0; j < maskIntervals.length; j++) {
+        const lo = Math.min(maskIntervals[j][0], maskIntervals[j][1]);
+        const hi = Math.max(maskIntervals[j][0], maskIntervals[j][1]);
+        if (x[i] >= lo && x[i] <= hi) {
+          masked = true;
+          break;
+        }
+      }
+      if (!masked && Number.isFinite(x[i]) && Number.isFinite(y[i])) {
+        fitX.push(x[i]);
+        fitY.push(y[i]);
       }
     }
 
-    if (indices.length < 3) {
+    if (fitX.length < order + 1) {
       return null;
     }
 
-    let peakFlux = -Infinity;
-    let minFlux = Infinity;
-    let peakIdx = indices[0];
-    let sumWeightX = 0;
-    let sumWeight = 0;
-    let integratedFlux = 0;
-    let eqWidth = 0;
+    const m = fitX.length;
+    const p = order + 1;
 
-    // Estimate local linear continuum if not provided
-    const contStart = continuumY ? continuumY[indices[0]] : y[indices[0]];
-    const contEnd = continuumY ? continuumY[indices[indices.length - 1]] : y[indices[indices.length - 1]];
+    let meanX = 0;
+    for (let i = 0; i < m; i++) meanX += fitX[i];
+    meanX /= m;
 
-    for (let k = 0; k < indices.length; k++) {
-      const idx = indices[k];
-      const curX = x[idx];
-      const curY = y[idx];
+    let scaleX = 0;
+    for (let i = 0; i < m; i++) scaleX = Math.max(scaleX, Math.abs(fitX[i] - meanX));
+    if (scaleX < 1e-12) scaleX = 1.0;
 
-      if (curY > peakFlux) {
-        peakFlux = curY;
-        peakIdx = idx;
+    const ATA = Array.from({ length: p }, () => new Float64Array(p));
+    const ATb = new Float64Array(p);
+
+    for (let i = 0; i < m; i++) {
+      const xn = (fitX[i] - meanX) / scaleX;
+      const powers = new Float64Array(p);
+      let xPow = 1.0;
+      for (let k = 0; k < p; k++) {
+        powers[k] = xPow;
+        xPow *= xn;
       }
-      if (curY < minFlux) {
-        minFlux = curY;
-      }
-
-      // Linear interpolation of local continuum
-      const t = (curX - x[indices[0]]) / ((x[indices[indices.length - 1]] - x[indices[0]]) || 1);
-      const cLevel = continuumY ? continuumY[idx] : contStart + t * (contEnd - contStart);
-      const netY = curY - cLevel;
-
-      // Centroid weighting
-      if (netY > 0) {
-        sumWeightX += curX * netY;
-        sumWeight += netY;
-      }
-
-      // Numerical integration (trapezoidal step)
-      if (k > 0) {
-        const prevIdx = indices[k - 1];
-        const dx = Math.abs(x[idx] - x[prevIdx]);
-        const prevNet = y[prevIdx] - (continuumY ? continuumY[prevIdx] : contStart + (t - 1/indices.length)*(contEnd-contStart));
-        integratedFlux += 0.5 * (netY + prevNet) * dx;
-
-        if (cLevel > 1e-9) {
-          eqWidth += (1.0 - (curY / cLevel)) * dx;
+      for (let r = 0; r < p; r++) {
+        ATb[r] += powers[r] * fitY[i];
+        for (let c = 0; c < p; c++) {
+          ATA[r][c] += powers[r] * powers[c];
         }
       }
     }
 
-    const centroid = sumWeight > 0 ? sumWeightX / sumWeight : x[peakIdx];
+    const coeffs = solveLinearSystem(ATA, ATb);
+    const continuum = new Float64Array(n);
+    const subtracted = new Float64Array(n);
 
-    // FWHM calculation via half-maximum crossing
-    const peakNet = peakFlux - (continuumY ? continuumY[peakIdx] : 0);
-    const halfMaxLevel = (continuumY ? continuumY[peakIdx] : 0) + 0.5 * peakNet;
-
-    let leftHalfX = x[indices[0]];
-    let rightHalfX = x[indices[indices.length - 1]];
-
-    // Search left crossing
-    for (let k = 0; k < peakIdx - indices[0]; k++) {
-      const i1 = indices[k];
-      const i2 = indices[k + 1];
-      if ((y[i1] <= halfMaxLevel && y[i2] >= halfMaxLevel) || (y[i1] >= halfMaxLevel && y[i2] <= halfMaxLevel)) {
-        leftHalfX = x[i1] + (halfMaxLevel - y[i1]) * (x[i2] - x[i1]) / ((y[i2] - y[i1]) || 1);
-        break;
+    for (let i = 0; i < n; i++) {
+      const xn = (x[i] - meanX) / scaleX;
+      let val = 0;
+      let xPow = 1.0;
+      for (let k = 0; k < p; k++) {
+        val += coeffs[k] * xPow;
+        xPow *= xn;
       }
+      continuum[i] = val;
+      subtracted[i] = y[i] - val;
     }
 
-    // Search right crossing
-    for (let k = indices.length - 1; k > peakIdx - indices[0]; k--) {
-      const i1 = indices[k - 1];
-      const i2 = indices[k];
-      if ((y[i1] >= halfMaxLevel && y[i2] <= halfMaxLevel) || (y[i1] <= halfMaxLevel && y[i2] >= halfMaxLevel)) {
-        rightHalfX = x[i1] + (halfMaxLevel - y[i1]) * (x[i2] - x[i1]) / ((y[i2] - y[i1]) || 1);
-        break;
+    // Off-line RMS over unmasked points
+    let rss = 0;
+    for (let i = 0; i < m; i++) {
+      const xn = (fitX[i] - meanX) / scaleX;
+      let val = 0;
+      let xPow = 1.0;
+      for (let k = 0; k < p; k++) {
+        val += coeffs[k] * xPow;
+        xPow *= xn;
       }
+      const d = fitY[i] - val;
+      rss += d * d;
     }
-
-    const fwhm = Math.max(0.01, Math.abs(rightHalfX - leftHalfX));
-
-    // Radial velocity if rest wavelength provided
-    let radialVelocityKmS = null;
-    if (restWavelength && restWavelength > 0) {
-      radialVelocityKmS = SPEED_OF_LIGHT_KM_S * (centroid - restWavelength) / restWavelength;
-    }
-
-    // Velocity dispersion sigma_v = (FWHM / 2.355) converted to km/s
-    let velocityDispersionKmS = null;
-    if (restWavelength && restWavelength > 0) {
-      const fwhmKmS = SPEED_OF_LIGHT_KM_S * (fwhm / restWavelength);
-      velocityDispersionKmS = fwhmKmS / 2.35482;
-    }
+    const baselineRms = Math.sqrt(rss / m);
 
     return {
-      xMin,
-      xMax,
-      peakX: x[peakIdx],
-      peakFlux,
-      minFlux,
-      centroid,
-      fwhm,
-      integratedFlux,
-      equivalentWidth: eqWidth,
-      radialVelocityKmS,
-      velocityDispersionKmS,
-      numPoints: indices.length
+      continuum: Array.from(continuum),
+      subtracted: Array.from(subtracted),
+      coeffs: Array.from(coeffs),
+      order,
+      unmaskedPoints: m,
+      baselineRms
     };
   }
 
   /**
-   * Fit a Gaussian profile: y = C + A * exp( -(x - mu)^2 / (2 * sigma^2) )
+   * Collect sorted points inside [min(x1,x2), max(x1,x2)].
    */
-  function fitGaussianProfile(x, y, xMin, xMax, continuumLevel = 0) {
-    const indices = [];
+  function extractSortedSlice(x, y, x1, x2, continuumY = null) {
+    const lo = Math.min(x1, x2);
+    const hi = Math.max(x1, x2);
+    const pts = [];
     for (let i = 0; i < x.length; i++) {
-      if (x[i] >= xMin && x[i] <= xMax) {
-        indices.push(i);
+      if (Number.isFinite(x[i]) && Number.isFinite(y[i]) && x[i] >= lo && x[i] <= hi) {
+        pts.push({
+          idx: i,
+          x: x[i],
+          y: y[i],
+          c: continuumY ? continuumY[i] : null
+        });
+      }
+    }
+    pts.sort((a, b) => a.x - b.x);
+    return pts;
+  }
+
+  /**
+   * Measure spectral line properties over a Region of Interest [x1, x2].
+   * Works cleanly for both emission and absorption features and arbitrary spectral units.
+   */
+  function measureRegion(x, y, x1, x2, options = {}) {
+    const {
+      continuumY = null,
+      unit = 'unknown',
+      restFreqHz = null,
+      doppler = 'radio'
+    } = options;
+
+    const pts = extractSortedSlice(x, y, x1, x2, continuumY);
+    if (pts.length < 3) return null;
+
+    const n = pts.length;
+    const xStart = pts[0].x;
+    const xEnd = pts[n - 1].x;
+    const xSpan = xEnd - xStart || 1.0;
+
+    // Local linear baseline fallback if no global continuum was fitted
+    const cStart = pts[0].c !== null ? pts[0].c : pts[0].y;
+    const cEnd = pts[n - 1].c !== null ? pts[n - 1].c : pts[n - 1].y;
+
+    let maxY = -Infinity;
+    let minY = Infinity;
+    let maxIdx = 0;
+    let minIdx = 0;
+    let maxAbsNet = -1;
+    let extIdx = 0;
+    let sumY = 0;
+
+    const cVals = new Array(n);
+    const netVals = new Array(n);
+
+    for (let k = 0; k < n; k++) {
+      const p = pts[k];
+      const frac = (p.x - xStart) / xSpan;
+      const cLevel = p.c !== null ? p.c : (cStart + frac * (cEnd - cStart));
+      const net = p.y - cLevel;
+      cVals[k] = cLevel;
+      netVals[k] = net;
+      sumY += p.y;
+
+      if (p.y > maxY) { maxY = p.y; maxIdx = k; }
+      if (p.y < minY) { minY = p.y; minIdx = k; }
+      if (Math.abs(net) > maxAbsNet) {
+        maxAbsNet = Math.abs(net);
+        extIdx = k;
       }
     }
 
-    if (indices.length < 5) return null;
+    const isAbsorption = netVals[extIdx] < 0;
+    const sign = isAbsorption ? -1.0 : 1.0;
 
-    // Initial guesses from moments
-    let peakY = -Infinity;
-    let peakX = x[indices[0]];
-    let sumW = 0, sumWX = 0, sumWX2 = 0;
+    let sumWX = 0;
+    let sumW = 0;
+    let integratedNet = 0;
+    let integratedRaw = 0;
+    let eqWidth = 0;
+    let eqWidthValid = true;
 
-    indices.forEach(idx => {
-      const net = Math.max(0, y[idx] - continuumLevel);
-      if (y[idx] > peakY) {
-        peakY = y[idx];
-        peakX = x[idx];
+    for (let k = 0; k < n; k++) {
+      const signedNet = sign * netVals[k];
+      if (signedNet > 0) {
+        sumWX += pts[k].x * signedNet;
+        sumW += signedNet;
       }
-      sumW += net;
-      sumWX += net * x[idx];
-      sumWX2 += net * x[idx] * x[idx];
-    });
+      if (k > 0) {
+        const dx = pts[k].x - pts[k - 1].x;
+        integratedNet += 0.5 * (netVals[k] + netVals[k - 1]) * dx;
+        integratedRaw += 0.5 * (pts[k].y + pts[k - 1].y) * dx;
 
-    let mu = sumW > 0 ? sumWX / sumW : peakX;
-    let variance = sumW > 0 ? Math.max(0.01, (sumWX2 / sumW) - mu * mu) : 1.0;
-    let sigma = Math.sqrt(variance);
-    let amp = Math.max(0.1, peakY - continuumLevel);
+        const cMid = 0.5 * (cVals[k] + cVals[k - 1]);
+        const yMid = 0.5 * (pts[k].y + pts[k - 1].y);
+        if (cMid > 1e-9) {
+          eqWidth += (1.0 - yMid / cMid) * dx;
+        } else {
+          eqWidthValid = false;
+        }
+      }
+    }
 
-    // 15 iterations of Gauss-Newton refinement
-    for (let iter = 0; iter < 15; iter++) {
-      let JtJ_00 = 0, JtJ_01 = 0, JtJ_02 = 0;
-      let JtJ_11 = 0, JtJ_12 = 0;
-      let JtJ_22 = 0;
-      let Jtr_0 = 0, Jtr_1 = 0, Jtr_2 = 0;
+    const centroid = sumW > 0 ? sumWX / sumW : pts[extIdx].x;
 
-      indices.forEach(idx => {
-        const xi = x[idx];
-        const yi = y[idx];
-        const z = (xi - mu) / sigma;
-        const g = Math.exp(-0.5 * z * z);
-        const yModel = continuumLevel + amp * g;
-        const r = yi - yModel;
+    // Local RMS around mean inside ROI
+    const meanY = sumY / n;
+    let varSum = 0;
+    for (let k = 0; k < n; k++) {
+      const d = pts[k].y - meanY;
+      varSum += d * d;
+    }
+    const rms = Math.sqrt(varSum / n);
 
-        const dAda = g;
-        const dAdm = amp * g * (z / sigma);
-        const dAds = amp * g * (z * z / sigma);
+    // Non-parametric FWHM on continuum-subtracted signal (works for emission & absorption)
+    const halfLevel = 0.5 * sign * netVals[extIdx];
+    let leftX = pts[0].x;
+    let rightX = pts[n - 1].x;
 
-        JtJ_00 += dAda * dAda;
-        JtJ_01 += dAda * dAdm;
-        JtJ_02 += dAda * dAds;
-        JtJ_11 += dAdm * dAdm;
-        JtJ_12 += dAdm * dAds;
-        JtJ_22 += dAds * dAds;
-
-        Jtr_0 += dAda * r;
-        Jtr_1 += dAdm * r;
-        Jtr_2 += dAds * r;
-      });
-
-      // Solve 3x3 normal equations with Levenberg damping
-      const lambda = 0.01;
-      const A = [
-        [JtJ_00 * (1 + lambda), JtJ_01, JtJ_02],
-        [JtJ_01, JtJ_11 * (1 + lambda), JtJ_12],
-        [JtJ_02, JtJ_12, JtJ_22 * (1 + lambda)]
-      ];
-      const delta = solveLinearSystem(A, [Jtr_0, Jtr_1, Jtr_2]);
-
-      amp += delta[0];
-      mu += delta[1];
-      sigma = Math.max(0.001, sigma + delta[2]);
-
-      if (Math.abs(delta[0]) < 1e-4 && Math.abs(delta[1]) < 1e-4 && Math.abs(delta[2]) < 1e-4) {
+    for (let k = extIdx; k > 0; k--) {
+      const vCur = sign * netVals[k];
+      const vPrev = sign * netVals[k - 1];
+      if (vCur >= halfLevel && vPrev <= halfLevel) {
+        const denom = vCur - vPrev;
+        leftX = denom !== 0
+          ? pts[k - 1].x + (halfLevel - vPrev) * (pts[k].x - pts[k - 1].x) / denom
+          : pts[k - 1].x;
         break;
       }
     }
 
-    const fwhm = 2.35482 * sigma;
-    const fittedCurve = x.map(xi => continuumLevel + amp * Math.exp(-0.5 * Math.pow((xi - mu) / sigma, 2)));
+    for (let k = extIdx; k < n - 1; k++) {
+      const vCur = sign * netVals[k];
+      const vNext = sign * netVals[k + 1];
+      if (vCur >= halfLevel && vNext <= halfLevel) {
+        const denom = vCur - vNext;
+        rightX = denom !== 0
+          ? pts[k].x + (vCur - halfLevel) * (pts[k + 1].x - pts[k].x) / denom
+          : pts[k + 1].x;
+        break;
+      }
+    }
 
-    // R-squared computation
-    let ssTot = 0, ssRes = 0;
-    let meanY = 0;
-    indices.forEach(idx => meanY += y[idx]);
-    meanY /= indices.length;
+    const fwhm = Math.abs(rightX - leftX);
 
-    indices.forEach(idx => {
-      const yMod = continuumLevel + amp * Math.exp(-0.5 * Math.pow((x[idx] - mu) / sigma, 2));
-      ssTot += Math.pow(y[idx] - meanY, 2);
-      ssRes += Math.pow(y[idx] - yMod, 2);
-    });
-    const rSquared = ssTot > 0 ? Math.max(0, 1.0 - ssRes / ssTot) : 0;
+    // Exact radial velocity and velocity width from physical frequency conversion
+    let radialVelocityKmS = null;
+    let fwhmKmS = null;
+    let velocityDispersionKmS = null;
+
+    if (unit !== 'unknown' && restFreqHz && restFreqHz > 0) {
+      const cenFreqHz = valueToFreqHz(centroid, unit, restFreqHz, doppler);
+      const vCen = freqHzToVelocityKmS(cenFreqHz, restFreqHz, doppler);
+      if (Number.isFinite(vCen)) {
+        radialVelocityKmS = vCen;
+      }
+      const leftFreqHz = valueToFreqHz(leftX, unit, restFreqHz, doppler);
+      const rightFreqHz = valueToFreqHz(rightX, unit, restFreqHz, doppler);
+      const vLeft = freqHzToVelocityKmS(leftFreqHz, restFreqHz, doppler);
+      const vRight = freqHzToVelocityKmS(rightFreqHz, restFreqHz, doppler);
+      if (Number.isFinite(vLeft) && Number.isFinite(vRight)) {
+        fwhmKmS = Math.abs(vRight - vLeft);
+        velocityDispersionKmS = fwhmKmS / FWHM_FACTOR;
+      }
+    }
 
     return {
+      xMin: xStart,
+      xMax: xEnd,
+      numPoints: n,
+      featureType: isAbsorption ? 'absorption' : 'emission',
+      peakX: pts[maxIdx].x,
+      peakFlux: maxY,
+      minX: pts[minIdx].x,
+      minFlux: minY,
+      extremumX: pts[extIdx].x,
+      centroid,
+      fwhm,
+      integratedFlux: integratedNet,
+      integratedRaw,
+      equivalentWidth: eqWidthValid ? eqWidth : null,
+      rms,
+      mean: meanY,
+      radialVelocityKmS,
+      fwhmKmS,
+      velocityDispersionKmS
+    };
+  }
+
+  /**
+   * Fit a 1D Gaussian profile (emission or absorption) over [x1, x2]:
+   *   y(x) = y0 + A * exp(-(x - mu)^2 / (2 * sigma^2))
+   * Uses Levenberg-Marquardt damping on normalized coordinates for numerical stability
+   * across MHz, GHz, Å, and km/s scales.
+   */
+  function fitGaussianProfile(x, y, x1, x2, continuumY = null) {
+    const pts = extractSortedSlice(x, y, x1, x2, continuumY);
+    if (pts.length < 5) return null;
+
+    const n = pts.length;
+    const xStart = pts[0].x;
+    const xEnd = pts[n - 1].x;
+    const span = xEnd - xStart;
+    if (span <= 0) return null;
+
+    // Normalize x into [-1, 1] so Jacobian conditioning is identical in Hz, GHz, Å, or km/s
+    const xMid = 0.5 * (xStart + xEnd);
+    const xHalf = 0.5 * span;
+
+    // Baseline estimate: mean of fitted continuum in ROI or edge average
+    let baseLevel = 0;
+    if (continuumY) {
+      for (let k = 0; k < n; k++) baseLevel += pts[k].c;
+      baseLevel /= n;
+    } else {
+      baseLevel = 0.5 * (pts[0].y + pts[n - 1].y);
+    }
+
+    // Initial guess supporting both emission (A > 0) and absorption (A < 0)
+    let extIdx = 0;
+    let maxDev = -1;
+    for (let k = 0; k < n; k++) {
+      const dev = Math.abs(pts[k].y - baseLevel);
+      if (dev > maxDev) {
+        maxDev = dev;
+        extIdx = k;
+      }
+    }
+    const sign = (pts[extIdx].y - baseLevel) < 0 ? -1.0 : 1.0;
+
+    let sumW = 0, sumWX = 0, sumWX2 = 0;
+    for (let k = 0; k < n; k++) {
+      const xn = (pts[k].x - xMid) / xHalf;
+      const w = Math.max(0, sign * (pts[k].y - baseLevel));
+      sumW += w;
+      sumWX += w * xn;
+      sumWX2 += w * xn * xn;
+    }
+
+    let y0 = baseLevel;
+    let amp = pts[extIdx].y - baseLevel;
+    if (Math.abs(amp) < 1e-9) return null;
+    let muN = sumW > 0 ? sumWX / sumW : (pts[extIdx].x - xMid) / xHalf;
+    let varN = sumW > 0 ? Math.max(0.0025, (sumWX2 / sumW) - muN * muN) : 0.09;
+    let sigmaN = Math.min(1.5, Math.max(0.03, Math.sqrt(varN)));
+
+    let lambda = 1e-2;
+    const evalCost = (pY0, pA, pMu, pSig) => {
+      let s = 0;
+      for (let k = 0; k < n; k++) {
+        const xn = (pts[k].x - xMid) / xHalf;
+        const z = (xn - pMu) / pSig;
+        const r = pts[k].y - (pY0 + pA * Math.exp(-0.5 * z * z));
+        s += r * r;
+      }
+      return s;
+    };
+
+    let currentCost = evalCost(y0, amp, muN, sigmaN);
+
+    for (let iter = 0; iter < 40; iter++) {
+      const JtJ = Array.from({ length: 4 }, () => new Float64Array(4));
+      const Jtr = new Float64Array(4);
+
+      for (let k = 0; k < n; k++) {
+        const xn = (pts[k].x - xMid) / xHalf;
+        const z = (xn - muN) / sigmaN;
+        const g = Math.exp(-0.5 * z * z);
+        const r = pts[k].y - (y0 + amp * g);
+
+        const J = [
+          1.0,
+          g,
+          amp * g * (z / sigmaN),
+          amp * g * (z * z / sigmaN)
+        ];
+
+        for (let rIdx = 0; rIdx < 4; rIdx++) {
+          Jtr[rIdx] += J[rIdx] * r;
+          for (let cIdx = 0; cIdx < 4; cIdx++) {
+            JtJ[rIdx][cIdx] += J[rIdx] * J[cIdx];
+          }
+        }
+      }
+
+      const A = JtJ.map((row, idx) => {
+        const copy = Array.from(row);
+        copy[idx] = copy[idx] * (1.0 + lambda) + 1e-9;
+        return copy;
+      });
+
+      const delta = solveLinearSystem(A, Jtr);
+      const nextY0 = y0 + delta[0];
+      const nextAmp = amp + delta[1];
+      const nextMuN = muN + delta[2];
+      const nextSigmaN = Math.max(0.005, Math.min(4.0, sigmaN + delta[3]));
+
+      const nextCost = evalCost(nextY0, nextAmp, nextMuN, nextSigmaN);
+      if (Number.isFinite(nextCost) && nextCost < currentCost) {
+        const improvement = Math.abs(currentCost - nextCost) / (currentCost || 1);
+        y0 = nextY0;
+        amp = nextAmp;
+        muN = nextMuN;
+        sigmaN = nextSigmaN;
+        currentCost = nextCost;
+        lambda = Math.max(1e-6, lambda * 0.4);
+        if (improvement < 1e-9) break;
+      } else {
+        lambda = Math.min(1e6, lambda * 4.0);
+      }
+    }
+
+    const mu = xMid + muN * xHalf;
+    const sigma = sigmaN * xHalf;
+    const fwhm = FWHM_FACTOR * sigma;
+    const area = amp * sigma * Math.sqrt(2.0 * Math.PI);
+
+    // Evaluate fitted curve across full x range (only drawn cleanly around / over axis)
+    const fittedCurve = x.map(xi => y0 + amp * Math.exp(-0.5 * Math.pow((xi - mu) / sigma, 2)));
+
+    // Goodness of fit inside ROI
+    let meanY = 0;
+    for (let k = 0; k < n; k++) meanY += pts[k].y;
+    meanY /= n;
+
+    let ssTot = 0;
+    let ssRes = 0;
+    for (let k = 0; k < n; k++) {
+      const yMod = y0 + amp * Math.exp(-0.5 * Math.pow((pts[k].x - mu) / sigma, 2));
+      const r = pts[k].y - yMod;
+      ssRes += r * r;
+      const d = pts[k].y - meanY;
+      ssTot += d * d;
+    }
+
+    const rSquared = ssTot > 0 ? Math.max(0, Math.min(1.0, 1.0 - ssRes / ssTot)) : 0;
+    const residualRms = Math.sqrt(ssRes / n);
+
+    return {
+      baseline: y0,
       amplitude: amp,
       centroid: mu,
       sigma,
       fwhm,
-      continuum: continuumLevel,
+      area,
+      rSquared,
+      residualRms,
       fittedCurve,
-      rSquared: Math.min(1.0, rSquared)
+      roi: [xStart, xEnd]
     };
   }
 
   return {
-    SPEED_OF_LIGHT_KM_S,
-    SPEED_OF_LIGHT_M_S,
+    C_M_S,
+    C_KM_S,
+    FWHM_FACTOR,
+    UNITS,
+    isVelocityUnit,
+    unitLabel,
+    unitMeta,
+    valueToFreqHz,
+    freqHzToValue,
+    freqHzToVelocityKmS,
     convertAxis,
+    convertSingle,
+    formatFreqHz,
     fitContinuum,
     measureRegion,
     fitGaussianProfile
