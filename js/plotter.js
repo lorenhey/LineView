@@ -16,6 +16,54 @@ const Plotter = (() => {
   const PLOT_W = WIDTH - PADDING.left - PADDING.right;
   const PLOT_H = HEIGHT - PADDING.top - PADDING.bottom;
 
+  const THEMES = {
+    light: {
+      outerBg: '#ffffff',
+      plotBg: '#ffffff',
+      grid: '#e5e5e5',
+      axis: '#000000',
+      tickText: '#111111',
+      axisTitle: '#000000',
+      spectrum: '#000000',
+      baseline: '#666666',
+      fit: '#c00020',
+      fitDotStroke: '#ffffff',
+      markerLine: '#0047ab',
+      markerText: '#003a8c',
+      roiFill: '#000000',
+      roiFillOpacity: '0.08',
+      roiStroke: '#333333',
+      roiText: '#000000',
+      roiHalo: '#ffffff',
+      crosshair: '#555555',
+      crosshairDot: '#c00020',
+      crosshairDotStroke: '#ffffff'
+    },
+    dark: {
+      outerBg: '#000000',
+      plotBg: '#000000',
+      grid: '#242424',
+      axis: '#cccccc',
+      tickText: '#dcdcdc',
+      axisTitle: '#f2f2f2',
+      spectrum: '#ffffff',
+      baseline: '#999999',
+      fit: '#e55353',
+      fitDotStroke: '#000000',
+      markerLine: '#7aa8e8',
+      markerText: '#9cc2ff',
+      roiFill: '#ffffff',
+      roiFillOpacity: '0.11',
+      roiStroke: '#b3b3b3',
+      roiText: '#f2f2f2',
+      roiHalo: '#000000',
+      crosshair: '#999999',
+      crosshairDot: '#e55353',
+      crosshairDotStroke: '#000000'
+    }
+  };
+
+  let currentTheme = 'light';
   let svgRoot = null;
   let dragOverlay = null;
   let baseBounds = null;
@@ -49,6 +97,8 @@ const Plotter = (() => {
     onRoiSelectedCallback = callbacks.onRoiSelected || null;
     onHoverCallback = callbacks.onHover || null;
     onVisibleLinesCallback = callbacks.onVisibleLines || null;
+    currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const th = THEMES[currentTheme];
 
     container.innerHTML = `
       <div class="plot-wrapper" id="plot-wrapper">
@@ -59,8 +109,8 @@ const Plotter = (() => {
             </clipPath>
           </defs>
 
-          <rect x="0" y="0" width="${WIDTH}" height="${HEIGHT}" fill="#ffffff" />
-          <rect x="${PADDING.left}" y="${PADDING.top}" width="${PLOT_W}" height="${PLOT_H}" fill="#fcfbf8" />
+          <rect id="plot-outer-bg" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" fill="${th.outerBg}" />
+          <rect id="plot-inner-bg" x="${PADDING.left}" y="${PADDING.top}" width="${PLOT_W}" height="${PLOT_H}" fill="${th.plotBg}" />
 
           <g id="grid-group"></g>
 
@@ -76,9 +126,9 @@ const Plotter = (() => {
           <g id="axes-group"></g>
 
           <g id="crosshair-group" style="display: none;">
-            <line id="ch-v" x1="0" y1="${PADDING.top}" x2="0" y2="${HEIGHT - PADDING.bottom}" stroke="#524d43" stroke-dasharray="3 2" stroke-width="0.9" />
-            <line id="ch-h" x1="${PADDING.left}" y1="0" x2="${WIDTH - PADDING.right}" y2="0" stroke="#524d43" stroke-dasharray="3 2" stroke-width="0.9" />
-            <circle id="ch-pt" cx="0" cy="0" r="3.2" fill="#a32c19" stroke="#ffffff" stroke-width="1.2" />
+            <line id="ch-v" x1="0" y1="${PADDING.top}" x2="0" y2="${HEIGHT - PADDING.bottom}" stroke="${th.crosshair}" stroke-dasharray="3 2" stroke-width="0.9" />
+            <line id="ch-h" x1="${PADDING.left}" y1="0" x2="${WIDTH - PADDING.right}" y2="0" stroke="${th.crosshair}" stroke-dasharray="3 2" stroke-width="0.9" />
+            <circle id="ch-pt" cx="0" cy="0" r="3.2" fill="${th.crosshairDot}" stroke="${th.crosshairDotStroke}" stroke-width="1.2" />
           </g>
         </svg>
         <div id="roi-drag-overlay" class="roi-drag-overlay" style="display: none;"></div>
@@ -88,6 +138,26 @@ const Plotter = (() => {
     svgRoot = document.getElementById('spectrum-svg');
     dragOverlay = document.getElementById('roi-drag-overlay');
     setupEventListeners();
+  }
+
+  function setTheme(themeName) {
+    currentTheme = themeName === 'dark' ? 'dark' : 'light';
+    if (!svgRoot) return;
+    const th = THEMES[currentTheme];
+    const outerBg = document.getElementById('plot-outer-bg');
+    const innerBg = document.getElementById('plot-inner-bg');
+    const chV = document.getElementById('ch-v');
+    const chH = document.getElementById('ch-h');
+    const chPt = document.getElementById('ch-pt');
+    if (outerBg) outerBg.setAttribute('fill', th.outerBg);
+    if (innerBg) innerBg.setAttribute('fill', th.plotBg);
+    if (chV) chV.setAttribute('stroke', th.crosshair);
+    if (chH) chH.setAttribute('stroke', th.crosshair);
+    if (chPt) {
+      chPt.setAttribute('fill', th.crosshairDot);
+      chPt.setAttribute('stroke', th.crosshairDotStroke);
+    }
+    render();
   }
 
   function setData(x, y, meta = {}) {
@@ -291,6 +361,8 @@ const Plotter = (() => {
       return;
     }
 
+    const th = THEMES[currentTheme] || THEMES.light;
+
     // 1. Grid & Boxed Axes
     const xTicks = niceTicks(viewBounds.xMin, viewBounds.xMax, 7);
     const yTicks = niceTicks(viewBounds.yMin, viewBounds.yMax, 6);
@@ -304,22 +376,22 @@ const Plotter = (() => {
       const val = xTicks[i];
       const sx = toSvgX(val);
       if (sx < PADDING.left - 0.5 || sx > WIDTH - PADDING.right + 0.5) continue;
-      gridSvg += `<line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="#e4dfd5" stroke-width="0.9" />`;
+      gridSvg += `<line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="${th.grid}" stroke-width="0.9" />`;
       // Inward ticks top and bottom
-      ticksSvg += `<line x1="${sx.toFixed(1)}" y1="${HEIGHT - PADDING.bottom}" x2="${sx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom - 5}" stroke="#3e3b34" stroke-width="1" />`;
-      ticksSvg += `<line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${PADDING.top + 5}" stroke="#3e3b34" stroke-width="1" />`;
-      ticksSvg += `<text x="${sx.toFixed(1)}" y="${HEIGHT - PADDING.bottom + 16}" fill="#2b2924" font-size="11" text-anchor="middle" font-family="Liberation Mono, DejaVu Sans Mono, Consolas, Courier New, monospace">${formatTick(val, xStep)}</text>`;
+      ticksSvg += `<line x1="${sx.toFixed(1)}" y1="${HEIGHT - PADDING.bottom}" x2="${sx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom - 5}" stroke="${th.axis}" stroke-width="1" />`;
+      ticksSvg += `<line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${PADDING.top + 5}" stroke="${th.axis}" stroke-width="1" />`;
+      ticksSvg += `<text x="${sx.toFixed(1)}" y="${HEIGHT - PADDING.bottom + 16}" fill="${th.tickText}" font-size="11" text-anchor="middle" font-family="Liberation Mono, DejaVu Sans Mono, Consolas, Courier New, monospace">${formatTick(val, xStep)}</text>`;
     }
 
     for (let i = 0; i < yTicks.length; i++) {
       const val = yTicks[i];
       const sy = toSvgY(val);
       if (sy < PADDING.top - 0.5 || sy > HEIGHT - PADDING.bottom + 0.5) continue;
-      gridSvg += `<line x1="${PADDING.left}" y1="${sy.toFixed(1)}" x2="${WIDTH - PADDING.right}" y2="${sy.toFixed(1)}" stroke="#e4dfd5" stroke-width="0.9" />`;
+      gridSvg += `<line x1="${PADDING.left}" y1="${sy.toFixed(1)}" x2="${WIDTH - PADDING.right}" y2="${sy.toFixed(1)}" stroke="${th.grid}" stroke-width="0.9" />`;
       // Inward ticks left and right
-      ticksSvg += `<line x1="${PADDING.left}" y1="${sy.toFixed(1)}" x2="${PADDING.left + 5}" y2="${sy.toFixed(1)}" stroke="#3e3b34" stroke-width="1" />`;
-      ticksSvg += `<line x1="${WIDTH - PADDING.right}" y1="${sy.toFixed(1)}" x2="${WIDTH - PADDING.right - 5}" y2="${sy.toFixed(1)}" stroke="#3e3b34" stroke-width="1" />`;
-      ticksSvg += `<text x="${PADDING.left - 8}" y="${(sy + 4).toFixed(1)}" fill="#2b2924" font-size="11" text-anchor="end" font-family="Liberation Mono, DejaVu Sans Mono, Consolas, Courier New, monospace">${formatTick(val, yStep)}</text>`;
+      ticksSvg += `<line x1="${PADDING.left}" y1="${sy.toFixed(1)}" x2="${PADDING.left + 5}" y2="${sy.toFixed(1)}" stroke="${th.axis}" stroke-width="1" />`;
+      ticksSvg += `<line x1="${WIDTH - PADDING.right}" y1="${sy.toFixed(1)}" x2="${WIDTH - PADDING.right - 5}" y2="${sy.toFixed(1)}" stroke="${th.axis}" stroke-width="1" />`;
+      ticksSvg += `<text x="${PADDING.left - 8}" y="${(sy + 4).toFixed(1)}" fill="${th.tickText}" font-size="11" text-anchor="end" font-family="Liberation Mono, DejaVu Sans Mono, Consolas, Courier New, monospace">${formatTick(val, yStep)}</text>`;
     }
 
     gridGroup.innerHTML = gridSvg;
@@ -328,10 +400,10 @@ const Plotter = (() => {
     const yAxisTitle = escapeXml(`Intensidad / Flujo [${currentFluxUnit}]`);
 
     axesGroup.innerHTML = `
-      <rect x="${PADDING.left}" y="${PADDING.top}" width="${PLOT_W}" height="${PLOT_H}" fill="none" stroke="#3e3b34" stroke-width="1.2" />
+      <rect x="${PADDING.left}" y="${PADDING.top}" width="${PLOT_W}" height="${PLOT_H}" fill="none" stroke="${th.axis}" stroke-width="1.2" />
       ${ticksSvg}
-      <text x="${PADDING.left + PLOT_W / 2}" y="${HEIGHT - 12}" fill="#1b1a18" font-size="12" font-weight="600" text-anchor="middle" font-family="Verdana, Tahoma, sans-serif">${xAxisTitle}</text>
-      <text x="18" y="${PADDING.top + PLOT_H / 2}" fill="#1b1a18" font-size="12" font-weight="600" text-anchor="middle" transform="rotate(-90 18 ${PADDING.top + PLOT_H / 2})" font-family="Verdana, Tahoma, sans-serif">${yAxisTitle}</text>
+      <text x="${PADDING.left + PLOT_W / 2}" y="${HEIGHT - 12}" fill="${th.axisTitle}" font-size="12" font-weight="600" text-anchor="middle" font-family="Verdana, Tahoma, sans-serif">${xAxisTitle}</text>
+      <text x="18" y="${PADDING.top + PLOT_H / 2}" fill="${th.axisTitle}" font-size="12" font-weight="600" text-anchor="middle" transform="rotate(-90 18 ${PADDING.top + PLOT_H / 2})" font-family="Verdana, Tahoma, sans-serif">${yAxisTitle}</text>
     `;
 
     // 2. ROI Band
@@ -344,10 +416,10 @@ const Plotter = (() => {
       const roiTxt = `ROI [${currentROI[0].toFixed(Math.min(dec, 3))}, ${currentROI[1].toFixed(Math.min(dec, 3))}]`;
       const labelX = Math.min(WIDTH - PADDING.right - 140, Math.max(PADDING.left + 6, minRx + 5));
       roiGroup.innerHTML = `
-        <rect x="${minRx.toFixed(1)}" y="${PADDING.top}" width="${rw.toFixed(1)}" height="${PLOT_H}" fill="#1b365d" fill-opacity="0.09" />
-        <line x1="${minRx.toFixed(1)}" y1="${PADDING.top}" x2="${minRx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="#1b365d" stroke-width="1" stroke-dasharray="4 2" />
-        <line x1="${(minRx + rw).toFixed(1)}" y1="${PADDING.top}" x2="${(minRx + rw).toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="#1b365d" stroke-width="1" stroke-dasharray="4 2" />
-        <text x="${labelX.toFixed(1)}" y="${HEIGHT - PADDING.bottom - 8}" fill="#1b365d" stroke="#fcfbf8" stroke-width="3" paint-order="stroke" font-size="10.5" font-weight="600" font-family="Liberation Mono, DejaVu Sans Mono, Consolas, Courier New, monospace">${escapeXml(roiTxt)}</text>
+        <rect x="${minRx.toFixed(1)}" y="${PADDING.top}" width="${rw.toFixed(1)}" height="${PLOT_H}" fill="${th.roiFill}" fill-opacity="${th.roiFillOpacity}" />
+        <line x1="${minRx.toFixed(1)}" y1="${PADDING.top}" x2="${minRx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="${th.roiStroke}" stroke-width="1" stroke-dasharray="4 2" />
+        <line x1="${(minRx + rw).toFixed(1)}" y1="${PADDING.top}" x2="${(minRx + rw).toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="${th.roiStroke}" stroke-width="1" stroke-dasharray="4 2" />
+        <text x="${labelX.toFixed(1)}" y="${HEIGHT - PADDING.bottom - 8}" fill="${th.roiText}" stroke="${th.roiHalo}" stroke-width="3" paint-order="stroke" font-size="10.5" font-weight="600" font-family="Liberation Mono, DejaVu Sans Mono, Consolas, Courier New, monospace">${escapeXml(roiTxt)}</text>
       `;
     } else {
       roiGroup.innerHTML = '';
@@ -360,7 +432,7 @@ const Plotter = (() => {
       const sy = toSvgY(plotPoints[i].y);
       lineD += (i === 0 ? 'M ' : ' L ') + sx.toFixed(1) + ' ' + sy.toFixed(1);
     }
-    specLineGroup.innerHTML = `<path d="${lineD}" fill="none" stroke="#15437a" stroke-width="1.5" stroke-linejoin="round" />`;
+    specLineGroup.innerHTML = `<path d="${lineD}" fill="none" stroke="${th.spectrum}" stroke-width="1.5" stroke-linejoin="round" />`;
 
     // 4. Continuum Baseline
     if (currentContinuum && currentContinuum.length === rawX.length) {
@@ -371,7 +443,7 @@ const Plotter = (() => {
         const sy = toSvgY(currentContinuum[p.origIdx]);
         contD += (i === 0 ? 'M ' : ' L ') + sx.toFixed(1) + ' ' + sy.toFixed(1);
       }
-      contGroup.innerHTML = `<path d="${contD}" fill="none" stroke="#8a5a14" stroke-dasharray="6 3" stroke-width="1.4" />`;
+      contGroup.innerHTML = `<path d="${contD}" fill="none" stroke="${th.baseline}" stroke-dasharray="6 3" stroke-width="1.4" />`;
     } else {
       contGroup.innerHTML = '';
     }
@@ -395,8 +467,8 @@ const Plotter = (() => {
       const peakSvgX = toSvgX(currentFit.centroid);
       const peakSvgY = toSvgY(currentFit.baseline + currentFit.amplitude);
       fitGroup.innerHTML = `
-        <path d="${fitD}" fill="none" stroke="#a32c19" stroke-width="1.9" />
-        <circle cx="${peakSvgX.toFixed(1)}" cy="${peakSvgY.toFixed(1)}" r="3.2" fill="#a32c19" stroke="#ffffff" stroke-width="1.1" />
+        <path d="${fitD}" fill="none" stroke="${th.fit}" stroke-width="1.9" />
+        <circle cx="${peakSvgX.toFixed(1)}" cy="${peakSvgY.toFixed(1)}" r="3.2" fill="${th.fit}" stroke="${th.fitDotStroke}" stroke-width="1.1" />
       `;
     } else {
       fitGroup.innerHTML = '';
@@ -455,11 +527,11 @@ const Plotter = (() => {
       const clampedX = Math.max(PADDING.left + estWidth / 2, Math.min(WIDTH - PADDING.right - estWidth / 2, sx));
       rowLastRight[chosenRow] = clampedX + estWidth / 2;
 
-      mLinesSvg += `<line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="#1f5c3a" stroke-dasharray="2 3" stroke-width="1" opacity="0.8" />`;
+      mLinesSvg += `<line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${HEIGHT - PADDING.bottom}" stroke="${th.markerLine}" stroke-dasharray="2 3" stroke-width="1" opacity="0.85" />`;
       // Leader tick from top box edge up to label row
       mLabelsSvg += `
-        <line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${rowY[chosenRow] + 3}" stroke="#1f5c3a" stroke-width="0.9" opacity="0.7" />
-        <text x="${clampedX.toFixed(1)}" y="${rowY[chosenRow]}" fill="#174a2e" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Verdana, Tahoma, sans-serif">${escapeXml(label)}</text>
+        <line x1="${sx.toFixed(1)}" y1="${PADDING.top}" x2="${sx.toFixed(1)}" y2="${rowY[chosenRow] + 3}" stroke="${th.markerLine}" stroke-width="0.9" opacity="0.75" />
+        <text x="${clampedX.toFixed(1)}" y="${rowY[chosenRow]}" fill="${th.markerText}" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Verdana, Tahoma, sans-serif">${escapeXml(label)}</text>
       `;
     }
 
@@ -638,6 +710,7 @@ const Plotter = (() => {
 
   return {
     init,
+    setTheme,
     setData,
     setROI,
     setFit,

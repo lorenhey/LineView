@@ -6,6 +6,57 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // --- Theme Controller: System (default) / Dark / Light ---
+  const THEME_STORAGE_KEY = 'lineview-theme';
+  const themeButtons = document.querySelectorAll('.theme-btn[data-theme-choice]');
+  const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function readThemePreference() {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (e) {}
+    return (saved === 'dark' || saved === 'light' || saved === 'system') ? saved : 'system';
+  }
+
+  function resolveTheme(pref) {
+    if (pref === 'dark' || pref === 'light') return pref;
+    return (darkMediaQuery && darkMediaQuery.matches) ? 'dark' : 'light';
+  }
+
+  function applyThemePreference(pref, persist = true) {
+    const normalized = (pref === 'dark' || pref === 'light' || pref === 'system') ? pref : 'system';
+    const resolved = resolveTheme(normalized);
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.setAttribute('data-theme-pref', normalized);
+    themeButtons.forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-theme-choice') === normalized ? 'true' : 'false');
+    });
+    if (persist) {
+      try { localStorage.setItem(THEME_STORAGE_KEY, normalized); } catch (e) {}
+    }
+    if (typeof Plotter !== 'undefined' && typeof Plotter.setTheme === 'function') {
+      Plotter.setTheme(resolved);
+    }
+  }
+
+  themeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyThemePreference(btn.getAttribute('data-theme-choice'), true);
+    });
+  });
+
+  if (darkMediaQuery) {
+    const onSystemThemeChange = () => {
+      if (readThemePreference() === 'system') {
+        applyThemePreference('system', false);
+      }
+    };
+    if (typeof darkMediaQuery.addEventListener === 'function') {
+      darkMediaQuery.addEventListener('change', onSystemThemeChange);
+    } else if (typeof darkMediaQuery.addListener === 'function') {
+      darkMediaQuery.addListener(onSystemThemeChange);
+    }
+  }
+
   const state = {
     sourceName: '',
     isSynthetic: true,
@@ -903,6 +954,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
+
+  applyThemePreference(readThemePreference(), false);
 
   populateSampleSelect();
   populateRestSelect();
